@@ -1,0 +1,9 @@
+WICKWARDEN
+Design, programming and art: Christian Xavier Nieto
+
+Crypt, warden, shades, logo and icon: made in code for this game
+Sound effects: synthesized in code
+
+Fonts
+Cinzel - The Cinzel Project Authors - SIL Open Font License 1.1 (Black weight instanced from the variable font)
+Nunito - The Nunito Project Authors - SIL Open Font License 1.1
