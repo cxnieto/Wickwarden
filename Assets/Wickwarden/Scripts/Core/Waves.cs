@@ -1,73 +1,88 @@
 using UnityEngine;
 
-public enum MurkKind { Crawler, Moth, Spitter, Brute, Boss }
+public enum HollowKind { Shambler, Runner, Leaper, Spitter, Brute, King }
 
-public enum Upgrade { Damage, FireRate, Speed, MaxHealth, Pierce, Mend }
+public enum Ware { Shotgun, Damage, Ammo, Bombs, MaxHealth, Stamina, Mend }
 
 public static class Waves
 {
-    public const int FinalWave = 10;
-    public const float CandleHealth = 300f;
+    public const int FinalNight = 10;
+    public const float CandleHealth = 400f;
+    public const float VillageRadius = 27f;
+    public const float WorldRadius = 52f;
 
-    public static bool IsBossWave(int wave) => wave % 5 == 0;
+    public static bool IsBossNight(int night) => night % 5 == 0;
 
-    public static int Count(MurkKind kind, int wave)
+    public static int MixNight(int night) => night <= FinalNight ? night : IsBossNight(night) ? FinalNight : FinalNight - 1;
+
+    public static int Count(HollowKind kind, int night)
     {
         int n = kind switch
         {
-            MurkKind.Crawler => 4 + wave * 2,
-            MurkKind.Moth => wave >= 2 ? wave + 1 : 0,
-            MurkKind.Spitter => wave >= 3 ? (wave - 1) / 2 : 0,
-            MurkKind.Brute => wave >= 4 ? (wave - 2) / 2 : 0,
-            _ => IsBossWave(wave) ? 1 : 0
+            HollowKind.Shambler => 3 + night * 2,
+            HollowKind.Runner => night >= 2 ? night : 0,
+            HollowKind.Leaper => night >= 3 ? night - 1 : 0,
+            HollowKind.Spitter => night >= 3 ? (night - 1) / 2 : 0,
+            HollowKind.Brute => night >= 4 ? (night - 2) / 2 : 0,
+            _ => IsBossNight(night) ? 1 : 0
         };
-        return kind != MurkKind.Boss && IsBossWave(wave) ? n / 2 : n;
+        return kind != HollowKind.King && IsBossNight(night) ? n / 2 : n;
     }
 
-    public static float HealthScale(int wave) => 1f + 0.12f * (wave - 1);
+    public static float HealthScale(int night) => 1f + 0.12f * (night - 1);
 
-    public static float SpawnInterval(int wave) => Mathf.Max(0.25f, 1.1f - wave * 0.06f);
+    public static float SpawnInterval(int night) => Mathf.Max(0.4f, 2.4f - night * 0.2f);
 
-    public static int Wax(MurkKind kind) => kind switch
+    public static int Wax(HollowKind kind) => kind switch
     {
-        MurkKind.Crawler => 2,
-        MurkKind.Moth => 1,
-        MurkKind.Spitter => 3,
-        MurkKind.Brute => 5,
-        _ => 30
+        HollowKind.Shambler => 2,
+        HollowKind.Runner => 2,
+        HollowKind.Leaper => 3,
+        HollowKind.Spitter => 3,
+        HollowKind.Brute => 6,
+        _ => 40
     };
 
-    public static int MaxLevel(Upgrade u) => u switch
+    public static int MaxLevel(Ware w) => w switch
     {
-        Upgrade.Pierce => 3,
-        Upgrade.Mend => int.MaxValue,
-        _ => 5
+        Ware.Shotgun => 1,
+        Ware.Damage or Ware.MaxHealth or Ware.Stamina => 5,
+        _ => int.MaxValue
     };
 
-    public static int Cost(Upgrade u, int level) => u switch
+    public static int Cost(Ware w, int level) => w switch
     {
-        Upgrade.Damage => 10 * (level + 1),
-        Upgrade.FireRate => 12 * (level + 1),
-        Upgrade.Speed => 8 * (level + 1),
-        Upgrade.MaxHealth => 10 * (level + 1),
-        Upgrade.Pierce => 20 * (level + 1),
-        _ => 6
+        Ware.Shotgun => 35,
+        Ware.Damage => 12 * (level + 1),
+        Ware.MaxHealth => 12 * (level + 1),
+        Ware.Stamina => 9 * (level + 1),
+        Ware.Ammo => 6,
+        Ware.Bombs => 8,
+        _ => 8
     };
 
-    public static float Damage(int level) => 12f * (1f + 0.25f * level);
-    public static float FireRate(int level) => 4f * (1f + 0.18f * level);
-    public static float MoveSpeed(int level) => 6f * (1f + 0.08f * level);
+    public static float DamageScale(int level) => 1f + 0.2f * level;
     public static float MaxHealth(int level) => 100f + 25f * level;
-    public static int Pierce(int level) => level;
-    public static float MendAmount => CandleHealth * 0.3f;
+    public static float MaxStamina(int level) => 100f + 30f * level;
+    public const int AmmoPack = 24, BombPack = 2;
+    public static float MendAmount => CandleHealth * 0.25f;
 
-    public static string Name(Upgrade u) => u switch
+    public static string Name(Ware w) => w switch
     {
-        Upgrade.Damage => "Hotter Sparks",
-        Upgrade.FireRate => "Quick Wick",
-        Upgrade.Speed => "Light Feet",
-        Upgrade.MaxHealth => "Thick Wax",
-        Upgrade.Pierce => "Piercing Flame",
+        Ware.Shotgun => "Bellows Shotgun",
+        Ware.Damage => "Hotter Tallow",
+        Ware.Ammo => "Box of Shot",
+        Ware.Bombs => "Two Tallow Bombs",
+        Ware.MaxHealth => "Thick Coat",
+        Ware.Stamina => "Strong Lungs",
         _ => "Mend the Candle"
     };
+
+    public static float Height(float x, float z)
+    {
+        float r = Mathf.Sqrt(x * x + z * z);
+        float rim = Mathf.SmoothStep(0f, 1f, (r - 24f) / 26f) * 7f;
+        float roll = (Mathf.Sin(x * 0.19f) * Mathf.Cos(z * 0.15f) + Mathf.Sin((x + z) * 0.07f)) * 0.8f;
+        return rim + roll * Mathf.Clamp01((r - 10f) / 12f);
+    }
 }

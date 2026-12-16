@@ -3,58 +3,64 @@ using NUnit.Framework;
 public class WavesTests
 {
     [Test]
-    public void BossEveryFifthWave()
+    public void BossNightsAreFifthAndTenth()
     {
-        Assert.AreEqual(1, Waves.Count(MurkKind.Boss, 5));
-        Assert.AreEqual(1, Waves.Count(MurkKind.Boss, 10));
-        Assert.AreEqual(0, Waves.Count(MurkKind.Boss, 4));
+        Assert.IsTrue(Waves.IsBossNight(5));
+        Assert.IsTrue(Waves.IsBossNight(10));
+        Assert.IsFalse(Waves.IsBossNight(4));
+        Assert.AreEqual(1, Waves.Count(HollowKind.King, 5));
+        Assert.AreEqual(0, Waves.Count(HollowKind.King, 4));
     }
 
     [Test]
-    public void FirstWaveIsOnlyCrawlers()
+    public void FirstNightIsOnlyShamblers()
     {
-        Assert.Greater(Waves.Count(MurkKind.Crawler, 1), 0);
-        Assert.AreEqual(0, Waves.Count(MurkKind.Moth, 1));
-        Assert.AreEqual(0, Waves.Count(MurkKind.Spitter, 1));
-        Assert.AreEqual(0, Waves.Count(MurkKind.Brute, 1));
+        foreach (HollowKind k in System.Enum.GetValues(typeof(HollowKind)))
+            if (k != HollowKind.Shambler) Assert.AreEqual(0, Waves.Count(k, 1), k.ToString());
+        Assert.AreEqual(5, Waves.Count(HollowKind.Shambler, 1));
     }
 
     [Test]
-    public void BossWavesHaveFewerMinions()
+    public void NightsGetHarder()
     {
-        Assert.Less(Waves.Count(MurkKind.Crawler, 5), Waves.Count(MurkKind.Crawler, 4));
-    }
-
-    [Test]
-    public void EnemiesGetTougherAndFaster()
-    {
+        for (int n = 1; n < Waves.FinalNight; n++)
+        {
+            if (Waves.IsBossNight(n) || Waves.IsBossNight(n + 1)) continue;
+            Assert.Greater(Waves.Count(HollowKind.Shambler, n + 1), Waves.Count(HollowKind.Shambler, n));
+            Assert.LessOrEqual(Waves.SpawnInterval(n + 1), Waves.SpawnInterval(n));
+        }
         Assert.Greater(Waves.HealthScale(10), Waves.HealthScale(1));
-        Assert.Less(Waves.SpawnInterval(10), Waves.SpawnInterval(1));
-        Assert.GreaterOrEqual(Waves.SpawnInterval(99), 0.25f);
     }
 
     [Test]
-    public void UpgradesCostMoreEachLevel()
+    public void EndlessKeepsTheKingToBossNights()
     {
-        foreach (Upgrade u in System.Enum.GetValues(typeof(Upgrade)))
-            if (u != Upgrade.Mend) Assert.Greater(Waves.Cost(u, 2), Waves.Cost(u, 1));
-        Assert.AreEqual(Waves.Cost(Upgrade.Mend, 0), Waves.Cost(Upgrade.Mend, 9));
+        Assert.AreEqual(0, Waves.Count(HollowKind.King, Waves.MixNight(11)));
+        Assert.AreEqual(1, Waves.Count(HollowKind.King, Waves.MixNight(15)));
+        Assert.AreEqual(7, Waves.MixNight(7));
     }
 
     [Test]
-    public void UpgradesImproveStats()
+    public void CostsRiseWithLevel()
     {
-        Assert.Greater(Waves.Damage(1), Waves.Damage(0));
-        Assert.Greater(Waves.FireRate(1), Waves.FireRate(0));
-        Assert.Greater(Waves.MoveSpeed(1), Waves.MoveSpeed(0));
-        Assert.Greater(Waves.MaxHealth(1), Waves.MaxHealth(0));
-        Assert.AreEqual(3, Waves.MaxLevel(Upgrade.Pierce));
+        Assert.Greater(Waves.Cost(Ware.Damage, 3), Waves.Cost(Ware.Damage, 0));
+        Assert.AreEqual(Waves.Cost(Ware.Ammo, 0), Waves.Cost(Ware.Ammo, 9));
+        Assert.AreEqual(1, Waves.MaxLevel(Ware.Shotgun));
     }
 
     [Test]
-    public void FirstWaveIsWorthAnUpgrade()
+    public void VillageCenterIsFlat()
     {
-        int wax = Waves.Count(MurkKind.Crawler, 1) * Waves.Wax(MurkKind.Crawler);
-        Assert.GreaterOrEqual(wax, Waves.Cost(Upgrade.Damage, 0));
+        Assert.AreEqual(0f, Waves.Height(0f, 0f), 1e-4f);
+        Assert.AreEqual(0f, Waves.Height(6f, -5f), 1e-4f);
+        Assert.Greater(Waves.Height(48f, 0f), 4f);
+    }
+
+    [Test]
+    public void StatsScale()
+    {
+        Assert.AreEqual(100f, Waves.MaxHealth(0));
+        Assert.AreEqual(1.4f, Waves.DamageScale(2), 1e-4f);
+        Assert.Greater(Waves.MaxStamina(5), Waves.MaxStamina(0));
     }
 }
