@@ -6,8 +6,8 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Wickwarden/Scenes/Crypt.unity
-    guid: 306fe429ec735bd4d80fe0be399585ca
+    path: Assets/Wickwarden/Scenes/Village.unity
+    guid: 41ffb64495371e4408b74b4980bd4206
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0
