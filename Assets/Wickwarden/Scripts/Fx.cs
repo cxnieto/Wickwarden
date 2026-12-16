@@ -2,7 +2,7 @@ using UnityEngine;
 
 public static class Fx
 {
-    static ParticleSystem puff, embers, goo, smoke, sparkle;
+    static ParticleSystem puff, embers, goo, smoke, sparkle, ichor;
 
     static ParticleSystem Make(string name, Color a, Color b, float size, float speed, float life, float gravity, string material)
     {
@@ -40,7 +40,8 @@ public static class Fx
         puff = Make("FX Puff", new Color(0.9f, 0.85f, 0.75f, 0.6f), new Color(0.6f, 0.55f, 0.5f, 0.4f), 0.45f, 2f, 0.45f, -0.05f, "M_Soft");
         embers = Make("FX Embers", new Color(1f, 0.85f, 0.4f), new Color(1f, 0.45f, 0.1f), 0.25f, 5f, 0.4f, 0.3f, "M_Soft");
         goo = Make("FX Goo", new Color(0.55f, 1f, 0.35f, 0.9f), new Color(0.25f, 0.7f, 0.2f, 0.8f), 0.3f, 4f, 0.5f, 1f, "M_Soft");
-        smoke = Make("FX Smoke", new Color(0.35f, 0.2f, 0.5f, 0.85f), new Color(0.12f, 0.08f, 0.2f, 0.7f), 0.9f, 3f, 0.7f, -0.1f, "M_Soft");
+        smoke = Make("FX Smoke", new Color(0.3f, 0.3f, 0.34f, 0.8f), new Color(0.1f, 0.1f, 0.12f, 0.7f), 1.1f, 2.5f, 1.1f, -0.15f, "M_Ash");
+        ichor = Make("FX Ichor", new Color(0.12f, 0.1f, 0.08f, 0.95f), new Color(0.35f, 0.28f, 0.2f, 0.9f), 0.22f, 3.5f, 0.5f, 1.2f, "M_Ash");
         sparkle = Make("FX Sparkle", new Color(1f, 0.9f, 0.5f), new Color(1f, 1f, 0.85f), 0.35f, 5f, 0.9f, -0.1f, "M_Star");
     }
 
@@ -54,5 +55,6 @@ public static class Fx
     public static void Embers(Vector3 at, int count) { Ensure(); Emit(embers, at, count); }
     public static void Goo(Vector3 at, int count) { Ensure(); Emit(goo, at, count); }
     public static void Smoke(Vector3 at, int count) { Ensure(); Emit(smoke, at, count); }
+    public static void Ichor(Vector3 at, int count) { Ensure(); Emit(ichor, at, count); }
     public static void Sparkle(Vector3 at, int count) { Ensure(); Emit(sparkle, at, count); }
 }

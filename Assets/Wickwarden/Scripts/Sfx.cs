@@ -4,7 +4,7 @@ public static class Sfx
 {
     const int Rate = 44100;
     static AudioSource source;
-    static AudioClip shoot, hit, pop, hurt, dash, spit, roar, wax, candle, horn, clear, buy, deny, win, lose, click;
+    static AudioClip shoot, shotgun, hit, crit, pop, hurt, swing, spit, roar, slam, boom, wax, candle, horn, clear, buy, deny, win, lose, click, reload, empty, step;
     static float volume = 1f, lastWax;
 
     public static float Volume
@@ -36,7 +36,14 @@ public static class Sfx
         hit = Make(0.1f, (t, k) => (Noise() * 0.6f + Tone(t, 180f)) * Mathf.Exp(-k * 12f) * 0.22f);
         pop = Make(0.3f, (t, k) => (Tone(t, Mathf.Lerp(300f, 80f, k)) + Noise() * 0.4f * Mathf.Exp(-k * 10f)) * Mathf.Exp(-k * 6f) * 0.35f);
         hurt = Make(0.3f, (t, k) => Mathf.Sign(Tone(t, Mathf.Lerp(330f, 160f, k))) * (1f - k) * 0.16f);
-        dash = Make(0.2f, (t, k) => Noise() * Mathf.Sin(k * Mathf.PI) * 0.22f);
+        swing = Make(0.22f, (t, k) => Noise() * Mathf.Sin(k * Mathf.PI) * 0.24f);
+        shotgun = Make(0.45f, (t, k) => (Noise() * 0.8f + Tone(t, Mathf.Lerp(160f, 50f, k)) * 0.6f) * Mathf.Exp(-k * 7f) * 0.4f);
+        crit = Make(0.12f, (t, k) => Tone(t, Mathf.Lerp(1600f, 2400f, k)) * (1f - k) * 0.14f);
+        slam = Make(0.6f, (t, k) => (Tone(t, Mathf.Lerp(90f, 35f, k)) + Noise() * 0.6f) * Mathf.Exp(-k * 4f) * 0.45f);
+        boom = Make(0.9f, (t, k) => (Noise() * 0.9f + Tone(t, Mathf.Lerp(120f, 30f, k))) * Mathf.Exp(-k * 4.5f) * 0.5f);
+        reload = Make(0.3f, (t, k) => (k < 0.15f || (k > 0.6f && k < 0.72f) ? Noise() * 0.5f + Tone(t, 900f) * 0.3f : 0f) * 0.4f);
+        empty = Make(0.06f, (t, k) => Tone(t, 2200f) * (1f - k) * 0.12f);
+        step = Make(0.09f, (t, k) => Noise() * Mathf.Exp(-k * 9f) * 0.09f);
         spit = Make(0.22f, (t, k) => (Tone(t, Mathf.Lerp(220f, 520f, k) + 30f * Tone(t, 40f)) * 0.5f + Noise() * 0.2f) * (1f - k) * 0.25f);
         roar = Make(0.9f, (t, k) => (Mathf.Sign(Tone(t, 60f + 15f * Tone(t, 7f))) * 0.4f + Noise() * 0.5f) * Mathf.Sin(k * Mathf.PI) * 0.25f);
         wax = Make(0.08f, (t, k) => Tone(t, Mathf.Lerp(1200f, 1800f, k)) * (1f - k) * 0.1f);
@@ -81,7 +88,14 @@ public static class Sfx
     public static void Hit() { Ensure(); Play(hit, 0.15f, 0.7f); }
     public static void Pop() { Ensure(); Play(pop, 0.12f); }
     public static void Hurt() { Ensure(); Play(hurt, 0.05f); }
-    public static void Dash() { Ensure(); Play(dash, 0.1f); }
+    public static void Swing() { Ensure(); Play(swing, 0.15f); }
+    public static void Shotgun() { Ensure(); Play(shotgun, 0.06f); }
+    public static void Crit() { Ensure(); Play(crit, 0.1f, 0.8f); }
+    public static void Slam() { Ensure(); Play(slam, 0.05f); }
+    public static void Boom() { Ensure(); Play(boom, 0.08f); }
+    public static void Reload() { Ensure(); Play(reload, 0.05f); }
+    public static void Empty() { Ensure(); Play(empty, 0.05f); }
+    public static void Step() { Ensure(); Play(step, 0.25f, 0.8f); }
     public static void Spit() { Ensure(); Play(spit, 0.1f, 0.8f); }
     public static void Roar() { Ensure(); Play(roar, 0.05f); }
     public static void Candle() { Ensure(); Play(candle, 0.1f, 0.8f); }
