@@ -1,7 +1,7 @@
 WICKWARDEN
 Design, programming and art: Christian Xavier Nieto
 
-Crypt, warden, shades, logo and icon: made in code for this game
+Village, weapons, Hollow, textures, logo and icon: made in code for this game
 Sound effects: synthesized in code
 
 Fonts

@@ -1,22 +1,28 @@
 # Wickwarden
 
-Top-down twin-stick arena game in Unity. You are a little candle warden keeping the Great Candle alive in a crypt while shades pour in through four gates.
+First-person horde shooter in Unity with a low-res horror look. By day you spend wax at the Great Candle. By night the Hollow walk into the village and try to put it out.
 
-- Crawlers go for whoever is closest, moths fly straight at the candle, spitters keep their distance and lob bile, brutes soak up sparks.
-- Every fifth wave the Gloom King shows up, fires rings of bile and calls in more crawlers.
-- Shades drop wax. Between waves you spend it at the candle on hotter sparks, faster fire, speed, health, piercing shots or mending the candle.
+- Shamblers go for the candle, runners and leapers come for you, spitters keep their distance and brutes soak up shots.
+- Headshots do double damage. The pistol and shotgun share the same box of shot; the snuffer needs none.
+- On nights five and ten the Gloom King shows up. He slams, calls in more shamblers and fires a beam you can break by putting a house between you.
 
-Hold ten waves to win, then keep going for an endless night. If the warden falls or the candle goes out, the run is over.
+Survive ten nights to win, then keep going for as long as you can. The run ends if you fall or the candle goes out.
 
 ## Controls
 
-- WASD or left stick: move
-- Mouse or right stick: aim
-- Hold left click or RT: shoot (the right stick also fires when pushed)
-- Space, right click or LB: dash (brief invulnerability)
-- Esc or Start: pause
+- WASD and mouse: move and look
+- Left click: fire, R: reload
+- 1, 2, 3 or wheel: pistol, shotgun (once bought), snuffer
+- G: bomb
+- Shift: sprint, Space: jump
+- E: shop (day, near the candle), F: begin the night
+- Esc: pause
+
+A gamepad works too: B opens the shop next to the candle, and the night starts from its menu.
 
 ## Running it
 
-Unity 6000.3.15f1 (URP). Open `Assets/Wickwarden/Scenes/Crypt.unity` and press Play.
-`Wickwarden > Build Scene` rebuilds the crypt and `Wickwarden > Build Windows` makes a build. The tests cover wave makeup, scaling and upgrade costs. In the editor, F5 jumps to the first boss wave.
+Unity 6000.3.15f1 (URP). Open `Assets/Wickwarden/Scenes/Village.unity` and press Play.
+`Wickwarden > Build Scene` rebuilds the village and `Wickwarden > Build Windows` makes a build. The tests cover night makeup, shop prices, stat scaling and terrain height.
+
+In the editor, during the night: F5 jumps to night five, F6 toggles invulnerability, F7 clears the Hollow around the King.
