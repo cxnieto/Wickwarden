@@ -1,28 +1,48 @@
 # Wickwarden
 
-First-person horde shooter in Unity with a low-res horror look. By day you spend wax at the Great Candle. By night the Hollow walk into the village and try to put it out.
+A first-person horde shooter about keeping one candle lit. By day you shop, set traps and plan. At night the Hollow come out of the woods, climb the walls and try to put the Great Candle out.
 
-- Shamblers go for the candle, runners and leapers come for you, spitters keep their distance and brutes soak up shots.
-- Headshots do double damage. The pistol and shotgun share the same box of shot; the snuffer needs none.
-- On nights five and ten the Gloom King shows up. He slams, calls in more shamblers and fires a beam you can break by putting a house between you.
+![A night in the village](Docs/night.jpg)
 
-Survive ten nights to win, then keep going for as long as you can. The run ends if you fall or the candle goes out.
+Made in Unity 6, with models built and rigged in Blender. It renders at low resolution on purpose.
+
+## What is in it
+
+- The village: six nights, seven kinds of Hollow and the Gloom King at the end. Beat him, climb the tower and raise the flag, or keep going for as long as you last.
+- Nine weapons with three upgrades each, bombs and four traps.
+- Forty skills to pick from as you level up, and 24 relics to find.
+- Five wardens with their own start, 24 achievements and a book that fills in as you meet things.
+- You can climb anything you can see the top of. So can they.
+- English and Spanish, keyboard and gamepad, and options for text contrast, field of view, shake and sprint.
+
+| | |
+|---|---|
+| ![Menu](Docs/menu.jpg) | ![Traps in front of the gate](Docs/traps.jpg) |
+| ![The peddler](Docs/shop.jpg) | ![Level up](Docs/level-up.jpg) |
+
+![The Gloom King](Docs/gloom-king.jpg)
 
 ## Controls
 
-- WASD and mouse: move and look
-- Left click: fire, R: reload
-- 1, 2, 3 or wheel: pistol, shotgun (once bought), snuffer
-- G: bomb
-- Shift: sprint, Space: jump
-- E: shop (day, near the candle), F: begin the night
-- Esc: pause
+| | Keyboard and mouse | Gamepad |
+|---|---|---|
+| Move, look | WASD, mouse | Sticks |
+| Fire, reload | Left click, R | Right trigger, X |
+| Jump and climb | Space | A |
+| Sprint | Shift | Left stick click |
+| Bomb, shove | G, V | Left bumper, right stick click |
+| Use | E | X |
+| Your warden | Tab | Select |
+| Pause | Esc | Start |
 
-A gamepad works too: B opens the shop next to the candle, and the night starts from its menu.
+Number keys or the wheel change weapon.
 
 ## Running it
 
-Unity 6000.3.15f1 (URP). Open `Assets/Wickwarden/Scenes/Village.unity` and press Play.
-`Wickwarden > Build Scene` rebuilds the village and `Wickwarden > Build Windows` makes a build. The tests cover night makeup, shop prices, stat scaling and terrain height.
+Open the project with Unity 6000.3.15f1, load `Assets/Wickwarden/Scenes/Village.unity` and press Play. `Wickwarden > Build Windows` makes a build.
 
-In the editor, during the night: F5 jumps to night five, F6 toggles invulnerability, F7 clears the Hollow around the King.
+The rules live in `Scripts/Core`, with no Unity types in them, and have their own tests in the Test Runner.
+
+## Next
+
+Forest, mines, cemetery and cathedral, with their own Hollow and bosses.
