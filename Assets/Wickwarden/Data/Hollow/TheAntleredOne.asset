@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15c66f4e06d2fc54e94778db498a0efe, type: 3}
+  m_Name: TheAntleredOne
+  m_EditorClassIdentifier: Wickwarden.Game::FoeCard
+  stats:
+    Key: stag
+    Name: The Antlered One
+    Text: He carries a candle for every name he forgot.
+    Health: 10200
+    Speed: 2.2
+    Damage: 36
+    Reach: 4.2
+    Height: 3.7
+    Radius: 1.3
+    Pause: 2.4
+    Climb: 2.2
+    Xp: 950
+    Wax: 320
+    From: 6
+    Weight: 0
+    Aim: 1
+    Boss: 1
+    Fly: 0
+    Digs: 0
+    Rises: 0
+    Helmet: 0
+    Land: 1
+  prefab: {fileID: 4472526022938187704, guid: 51b36fcac8c00d84b95445093955a75c, type: 3}

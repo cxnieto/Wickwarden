@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b82fca0b21e1fa468eb47a301f69378, type: 3}
+  m_Name: TaperCrossbow
+  m_EditorClassIdentifier: Wickwarden.Game::WeaponCard
+  stats:
+    Key: crossbow
+    Name: Taper Crossbow
+    Text: A burning bolt that goes through a whole line.
+    Kind: 2
+    Price: 380
+    Mag: 1
+    Reserve: 32
+    Pellets: 1
+    AmmoPrice: 40
+    Damage: 190
+    Rate: 2
+    Reload: 1.15
+    Spread: 0
+    Range: 80
+    Kick: 2
+    Knock: 5
+    Burn: 0.6
+    Blast: 0
+    Auto: 0
+    Upgrades:
+    - Name: Steel limbs
+      Text: +60% damage
+      Price: 220
+      Changes:
+      - Part: 0
+        Times: 1
+        Value: 1.6
+    - Name: Double string
+      Text: Holds 3 bolts
+      Price: 240
+      Changes:
+      - Part: 2
+        Times: 0
+        Value: 3
+    - Name: Powder tip
+      Text: Bolts explode where they stop
+      Price: 320
+      Changes:
+      - Part: 8
+        Times: 0
+        Value: 3
+  prefab: {fileID: 1147034990988766258, guid: b4d304e599f89844a9b80a7d68c172a9, type: 3}

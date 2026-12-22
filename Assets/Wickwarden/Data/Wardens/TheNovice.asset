@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b90d7ac930e536242bad81abbce62057, type: 3}
+  m_Name: TheNovice
+  m_EditorClassIdentifier: Wickwarden.Game::HeroCard
+  stats:
+    Key: novice
+    Name: The Novice
+    Text: Too young for this. Learns fast.
+    Unlock: Raise the flag over the village
+    Weapon: shotgun
+    Mods:
+    - Stat: 27
+      Amount: 0.35
+    - Stat: 30
+      Amount: 1
+    - Stat: 15
+      Amount: -30

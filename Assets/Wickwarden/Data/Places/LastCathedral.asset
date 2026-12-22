@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 120811fda8bb97b44a08ea47343d606e, type: 3}
+  m_Name: LastCathedral
+  m_EditorClassIdentifier: Wickwarden.Game::PlaceCard
+  stats:
+    Key: nave
+    Scene: LastCathedral
+    Name: The Last Cathedral
+    Text: The first candle ever lit, and the one who put it out.
+    Unlock: Finish the Hill of Names
+    Boss: keeper
+    Quiet: The organ is out of breath
+    Rises: The First Keeper is at the door
+    Falls: The First Keeper lets go
+    Weak: He remembers the snow
+    Calls: They all come when he asks
+    Saved: Five candles
+    Still: It is only morning, and that is enough
+    Flag: From the roof you can see all five of them burning.
+    Warning: Tonight the First Keeper comes. Spend everything.
+    Court:
+    - sleeper
+    - acolyte
+    - briar
+    Tune: _nave
+    Roof: 0
+  air:
+    dayLow: {r: 0.86, g: 0.62, b: 0.46, a: 1}
+    nightLow: {r: 0.125, g: 0.1, b: 0.2, a: 1}
+    bossLow: {r: 0.2, g: 0.27, b: 0.36, a: 1}
+    dayTop: {r: 0.55, g: 0.46, b: 0.6, a: 1}
+    nightTop: {r: 0.045, g: 0.03, b: 0.1, a: 1}
+    bossTop: {r: 0.07, g: 0.11, b: 0.19, a: 1}
+    dayAmbient: {r: 0.6, g: 0.5, b: 0.48, a: 1}
+    nightAmbient: {r: 0.195, g: 0.165, b: 0.28, a: 1}
+    bossAmbient: {r: 0.23, g: 0.28, b: 0.37, a: 1}
+    sun: {r: 1, g: 0.7, b: 0.48, a: 1}
+    moon: {r: 0.66, g: 0.58, b: 1, a: 1}
+    bossMoon: {r: 0.78, g: 0.92, b: 1, a: 1}
+    sunPower: 1.25
+    moonPower: 0.62
+    dayFog: 95
+    nightFog: 60
+    lampDay: 0.12
+    red: 0
+  weather: 4

@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b82fca0b21e1fa468eb47a301f69378, type: 3}
+  m_Name: GhostCenser
+  m_EditorClassIdentifier: Wickwarden.Game::WeaponCard
+  stats:
+    Key: censer
+    Name: Ghost Censer
+    Text: Its smoke chills what it does not break.
+    Kind: 1
+    Price: 560
+    Mag: 0
+    Reserve: 0
+    Pellets: 1
+    AmmoPrice: 0
+    Damage: 64
+    Rate: 2.3
+    Reload: 0
+    Spread: 0
+    Range: 4.6
+    Kick: 1
+    Knock: 2
+    Burn: 0
+    Blast: 0
+    Auto: 0
+    Upgrades:
+    - Name: Spiked shell
+      Text: +50% damage
+      Price: 240
+      Changes:
+      - Part: 0
+        Times: 1
+        Value: 1.5
+    - Name: Longer chain
+      Text: Reaches 6 metres
+      Price: 220
+      Changes:
+      - Part: 5
+        Times: 0
+        Value: 6
+    - Name: Green flame
+      Text: Sets the Hollow on fire
+      Price: 320
+      Changes:
+      - Part: 7
+        Times: 0
+        Value: 0.8
+  prefab: {fileID: 2576687623605003971, guid: a33eab506bd9d75408f1a96a949cf516, type: 3}

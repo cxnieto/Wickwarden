@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b82fca0b21e1fa468eb47a301f69378, type: 3}
+  m_Name: BellHammer
+  m_EditorClassIdentifier: Wickwarden.Game::WeaponCard
+  stats:
+    Key: hammer
+    Name: Bell Hammer
+    Text: Slow, heavy, and everything around it falls.
+    Kind: 1
+    Price: 420
+    Mag: 0
+    Reserve: 0
+    Pellets: 1
+    AmmoPrice: 0
+    Damage: 130
+    Rate: 0.95
+    Reload: 0
+    Spread: 0
+    Range: 3.4
+    Kick: 3
+    Knock: 9
+    Burn: 0
+    Blast: 0
+    Auto: 0
+    Upgrades:
+    - Name: Heavier bell
+      Text: +50% damage
+      Price: 220
+      Changes:
+      - Part: 0
+        Times: 1
+        Value: 1.5
+    - Name: Toll
+      Text: Each swing shakes the ground around you
+      Price: 280
+      Changes:
+      - Part: 8
+        Times: 0
+        Value: 3.6
+    - Name: Oiled grip
+      Text: Swings 45% faster
+      Price: 240
+      Changes:
+      - Part: 1
+        Times: 1
+        Value: 1.45
+  prefab: {fileID: 6878204718538705846, guid: a5b582f043f27cd499a583b9b2841173, type: 3}

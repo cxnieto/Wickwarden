@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 120811fda8bb97b44a08ea47343d606e, type: 3}
+  m_Name: Village
+  m_EditorClassIdentifier: Wickwarden.Game::PlaceCard
+  stats:
+    Key: village
+    Scene: Village
+    Name: The Village
+    Text: Walls, roofs and a bell tower. Everybody else has left.
+    Unlock: 
+    Boss: king
+    Quiet: The village is quiet
+    Rises: The Gloom King walks tonight
+    Falls: The King is out
+    Weak: The King is burning low
+    Calls: The King calls his court
+    Saved: The village stands
+    Still: The village is still here
+    Flag: The flag is up, and there are torches on the road.
+    Warning: Tonight the King comes. Spend everything.
+    Court:
+    - shambler
+    - leaper
+    - runner
+    Tune: 
+    Roof: 0
+  air:
+    dayLow: {r: 0.8, g: 0.66, b: 0.48, a: 1}
+    nightLow: {r: 0.105, g: 0.125, b: 0.215, a: 1}
+    bossLow: {r: 0.24, g: 0.07, b: 0.09, a: 1}
+    dayTop: {r: 0.42, g: 0.55, b: 0.66, a: 1}
+    nightTop: {r: 0.035, g: 0.045, b: 0.1, a: 1}
+    bossTop: {r: 0.09, g: 0.02, b: 0.05, a: 1}
+    dayAmbient: {r: 0.6, g: 0.56, b: 0.52, a: 1}
+    nightAmbient: {r: 0.155, g: 0.175, b: 0.29, a: 1}
+    bossAmbient: {r: 0.25, g: 0.12, b: 0.17, a: 1}
+    sun: {r: 1, g: 0.8, b: 0.55, a: 1}
+    moon: {r: 0.48, g: 0.6, b: 0.95, a: 1}
+    bossMoon: {r: 1, g: 0.35, b: 0.3, a: 1}
+    sunPower: 1.25
+    moonPower: 0.62
+    dayFog: 90
+    nightFog: 52
+    lampDay: 0.12
+    red: 1
+  weather: 0

@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b82fca0b21e1fa468eb47a301f69378, type: 3}
+  m_Name: WickRepeater
+  m_EditorClassIdentifier: Wickwarden.Game::WeaponCard
+  stats:
+    Key: repeater
+    Name: Wick Repeater
+    Text: Spits needles as fast as you can feed it.
+    Kind: 0
+    Price: 320
+    Mag: 40
+    Reserve: 240
+    Pellets: 1
+    AmmoPrice: 45
+    Damage: 13
+    Rate: 11
+    Reload: 2.2
+    Spread: 2.2
+    Range: 45
+    Kick: 0.5
+    Knock: 0.5
+    Burn: 0
+    Blast: 0
+    Auto: 1
+    Upgrades:
+    - Name: Second drum
+      Text: Holds 70 needles
+      Price: 200
+      Changes:
+      - Part: 2
+        Times: 0
+        Value: 70
+    - Name: Straight needles
+      Text: Half the spread, +25% damage
+      Price: 180
+      Changes:
+      - Part: 4
+        Times: 1
+        Value: 0.5
+      - Part: 0
+        Times: 1
+        Value: 1.25
+    - Name: Hot drum
+      Text: Fires 30% faster
+      Price: 300
+      Changes:
+      - Part: 1
+        Times: 1
+        Value: 1.3
+  prefab: {fileID: 1218039610821368797, guid: 75506a860367ac34f86ceb91e74f4ce1, type: 3}

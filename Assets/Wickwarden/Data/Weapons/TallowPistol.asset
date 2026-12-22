@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b82fca0b21e1fa468eb47a301f69378, type: 3}
+  m_Name: TallowPistol
+  m_EditorClassIdentifier: Wickwarden.Game::WeaponCard
+  stats:
+    Key: pistol
+    Name: Tallow Pistol
+    Text: Never runs out. Aim for the wick.
+    Kind: 0
+    Price: 0
+    Mag: 8
+    Reserve: -1
+    Pellets: 1
+    AmmoPrice: 0
+    Damage: 24
+    Rate: 4.6
+    Reload: 1.15
+    Spread: 0.5
+    Range: 60
+    Kick: 1
+    Knock: 0.8
+    Burn: 0
+    Blast: 0
+    Auto: 0
+    Upgrades:
+    - Name: Longer barrel
+      Text: +50% damage
+      Price: 90
+      Changes:
+      - Part: 0
+        Times: 1
+        Value: 1.5
+    - Name: Twin chamber
+      Text: Holds 16 shots
+      Price: 140
+      Changes:
+      - Part: 2
+        Times: 0
+        Value: 16
+    - Name: Lit tip
+      Text: Shots set the Hollow on fire
+      Price: 220
+      Changes:
+      - Part: 7
+        Times: 0
+        Value: 0.45
+  prefab: {fileID: 2593779832941231319, guid: d8cbfd51b28eb3244868fe87a20497aa, type: 3}

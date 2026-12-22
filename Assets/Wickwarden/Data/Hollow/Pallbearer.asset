@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15c66f4e06d2fc54e94778db498a0efe, type: 3}
+  m_Name: Pallbearer
+  m_EditorClassIdentifier: Wickwarden.Game::FoeCard
+  stats:
+    Key: mule
+    Name: Pallbearer
+    Text: Whatever you do to him, the box opens.
+    Health: 250
+    Speed: 1.5
+    Damage: 18
+    Reach: 1.8
+    Height: 2
+    Radius: 0.7
+    Pause: 1.7
+    Climb: 1
+    Xp: 34
+    Wax: 16
+    From: 3
+    Weight: 1.5
+    Aim: 0
+    Boss: 0
+    Fly: 0
+    Digs: 0
+    Rises: 0
+    Helmet: 0
+    Land: 3
+  prefab: {fileID: 6992785007342737941, guid: 614136414f78b034d95f46d180022cff, type: 3}

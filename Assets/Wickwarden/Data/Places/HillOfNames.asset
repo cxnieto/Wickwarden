@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 120811fda8bb97b44a08ea47343d606e, type: 3}
+  m_Name: HillOfNames
+  m_EditorClassIdentifier: Wickwarden.Game::PlaceCard
+  stats:
+    Key: grave
+    Scene: HillOfNames
+    Name: The Hill of Names
+    Text: A candle among the graves. Some of them are open from the inside.
+    Unlock: Finish the Deep Mine
+    Boss: sexton
+    Quiet: The hill is asleep
+    Rises: The Sexton is digging
+    Falls: The Sexton lies down
+    Weak: The Sexton has run out of graves
+    Calls: The Sexton wakes the hill
+    Saved: The hill can rest
+    Still: Every name is where it should be
+    Flag: The flag is on the chapel. Someone left flowers.
+    Warning: Tonight the Sexton comes. Spend everything.
+    Court:
+    - sleeper
+    - leaper
+    - runner
+    Tune: _grave
+    Roof: 0
+  air:
+    dayLow: {r: 0.62, g: 0.64, b: 0.68, a: 1}
+    nightLow: {r: 0.135, g: 0.16, b: 0.235, a: 1}
+    bossLow: {r: 0.1, g: 0.17, b: 0.32, a: 1}
+    dayTop: {r: 0.48, g: 0.53, b: 0.62, a: 1}
+    nightTop: {r: 0.04, g: 0.05, b: 0.1, a: 1}
+    bossTop: {r: 0.03, g: 0.06, b: 0.17, a: 1}
+    dayAmbient: {r: 0.52, g: 0.53, b: 0.56, a: 1}
+    nightAmbient: {r: 0.17, g: 0.195, b: 0.28, a: 1}
+    bossAmbient: {r: 0.14, g: 0.2, b: 0.36, a: 1}
+    sun: {r: 0.85, g: 0.86, b: 0.92, a: 1}
+    moon: {r: 0.62, g: 0.72, b: 1, a: 1}
+    bossMoon: {r: 0.4, g: 0.65, b: 1, a: 1}
+    sunPower: 0.85
+    moonPower: 0.75
+    dayFog: 58
+    nightFog: 40
+    lampDay: 0.12
+    red: 0
+  weather: 3

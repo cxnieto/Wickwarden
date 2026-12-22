@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15c66f4e06d2fc54e94778db498a0efe, type: 3}
+  m_Name: Shambler
+  m_EditorClassIdentifier: Wickwarden.Game::FoeCard
+  stats:
+    Key: shambler
+    Name: Shambler
+    Text: Slow, patient, and only wants the candle.
+    Health: 58
+    Speed: 2
+    Damage: 9
+    Reach: 1.2
+    Height: 1.9
+    Radius: 0.42
+    Pause: 1.3
+    Climb: 1.6
+    Xp: 9
+    Wax: 4
+    From: 1
+    Weight: 10
+    Aim: 0
+    Boss: 0
+    Fly: 0
+    Digs: 0
+    Rises: 0
+    Helmet: 0
+    Land: -1
+  prefab: {fileID: 7551232190065842519, guid: 31c4865827c3c574baaeb7a03357376c, type: 3}

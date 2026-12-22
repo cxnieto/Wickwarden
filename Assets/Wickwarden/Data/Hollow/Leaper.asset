@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15c66f4e06d2fc54e94778db498a0efe, type: 3}
+  m_Name: Leaper
+  m_EditorClassIdentifier: Wickwarden.Game::FoeCard
+  stats:
+    Key: leaper
+    Name: Leaper
+    Text: Jumps from further than you think.
+    Health: 52
+    Speed: 3.6
+    Damage: 13
+    Reach: 1.4
+    Height: 1
+    Radius: 0.5
+    Pause: 1.6
+    Climb: 4.5
+    Xp: 14
+    Wax: 6
+    From: 2
+    Weight: 4
+    Aim: 1
+    Boss: 0
+    Fly: 0
+    Digs: 0
+    Rises: 0
+    Helmet: 0
+    Land: -1
+  prefab: {fileID: 934997748273632357, guid: 633ff272352fff04d92ff6c876e93deb, type: 3}

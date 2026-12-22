@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15c66f4e06d2fc54e94778db498a0efe, type: 3}
+  m_Name: TheGloomKing
+  m_EditorClassIdentifier: Wickwarden.Game::FoeCard
+  stats:
+    Key: king
+    Name: The Gloom King
+    Text: He was the first to let his candle go out.
+    Health: 9500
+    Speed: 2
+    Damage: 34
+    Reach: 4.2
+    Height: 3.7
+    Radius: 1.3
+    Pause: 2.4
+    Climb: 2.2
+    Xp: 900
+    Wax: 300
+    From: 6
+    Weight: 0
+    Aim: 1
+    Boss: 1
+    Fly: 0
+    Digs: 0
+    Rises: 0
+    Helmet: 0
+    Land: 0
+  prefab: {fileID: 8043230637021613340, guid: c910079031419024ca20799e880780b2, type: 3}

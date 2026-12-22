@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 120811fda8bb97b44a08ea47343d606e, type: 3}
+  m_Name: OldWood
+  m_EditorClassIdentifier: Wickwarden.Game::PlaceCard
+  stats:
+    Key: wood
+    Scene: OldWood
+    Name: The Old Wood
+    Text: A candle in a clearing, and nothing between the trunks but eyes.
+    Unlock: Raise the flag over the village
+    Boss: stag
+    Quiet: The wood is holding its breath
+    Rises: The Antlered One is awake
+    Falls: The Antlered One is down
+    Weak: His candles are going out
+    Calls: The wood answers him
+    Saved: The wood is quiet
+    Still: Birds, for the first time in a year
+    Flag: The camp saw the flag over the trees.
+    Warning: Tonight the Antlered One comes. Spend everything.
+    Court:
+    - briar
+    - moth
+    - runner
+    Tune: _wood
+    Roof: 0
+  air:
+    dayLow: {r: 0.66, g: 0.72, b: 0.55, a: 1}
+    nightLow: {r: 0.075, g: 0.15, b: 0.155, a: 1}
+    bossLow: {r: 0.05, g: 0.22, b: 0.15, a: 1}
+    dayTop: {r: 0.46, g: 0.6, b: 0.58, a: 1}
+    nightTop: {r: 0.02, g: 0.05, b: 0.075, a: 1}
+    bossTop: {r: 0.01, g: 0.09, b: 0.07, a: 1}
+    dayAmbient: {r: 0.52, g: 0.58, b: 0.46, a: 1}
+    nightAmbient: {r: 0.12, g: 0.205, b: 0.235, a: 1}
+    bossAmbient: {r: 0.1, g: 0.25, b: 0.2, a: 1}
+    sun: {r: 1, g: 0.8, b: 0.55, a: 1}
+    moon: {r: 0.48, g: 0.6, b: 0.95, a: 1}
+    bossMoon: {r: 0.45, g: 1, b: 0.75, a: 1}
+    sunPower: 1.25
+    moonPower: 0.62
+    dayFog: 66
+    nightFog: 44
+    lampDay: 0.12
+    red: 0
+  weather: 1

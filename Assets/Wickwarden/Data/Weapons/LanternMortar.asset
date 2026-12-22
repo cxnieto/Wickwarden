@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b82fca0b21e1fa468eb47a301f69378, type: 3}
+  m_Name: LanternMortar
+  m_EditorClassIdentifier: Wickwarden.Game::WeaponCard
+  stats:
+    Key: launcher
+    Name: Lantern Mortar
+    Text: Lobs a lit lantern into the thick of them.
+    Kind: 4
+    Price: 640
+    Mag: 3
+    Reserve: 24
+    Pellets: 1
+    AmmoPrice: 70
+    Damage: 150
+    Rate: 1.4
+    Reload: 2.6
+    Spread: 0.4
+    Range: 60
+    Kick: 3
+    Knock: 7
+    Burn: 0.5
+    Blast: 4.2
+    Auto: 0
+    Upgrades:
+    - Name: Bigger lanterns
+      Text: Blast 40% wider
+      Price: 280
+      Changes:
+      - Part: 8
+        Times: 1
+        Value: 1.4
+    - Name: Rack of six
+      Text: Holds 6 lanterns
+      Price: 260
+      Changes:
+      - Part: 2
+        Times: 0
+        Value: 6
+    - Name: White fire
+      Text: +60% damage
+      Price: 340
+      Changes:
+      - Part: 0
+        Times: 1
+        Value: 1.6
+  prefab: {fileID: 5263361245774463787, guid: bdd6537c738755d43bcfd48afdb89dfe, type: 3}

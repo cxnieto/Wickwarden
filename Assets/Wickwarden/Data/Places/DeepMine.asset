@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 120811fda8bb97b44a08ea47343d606e, type: 3}
+  m_Name: DeepMine
+  m_EditorClassIdentifier: Wickwarden.Game::PlaceCard
+  stats:
+    Key: mine
+    Scene: DeepMine
+    Name: The Deep Mine
+    Text: The third candle burns at the bottom, where nobody clocked out.
+    Unlock: Finish the Old Wood
+    Boss: foreman
+    Quiet: Water, dripping somewhere
+    Rises: The Foreman calls the shift
+    Falls: The shift is over
+    Weak: The Foreman is cracking
+    Calls: The Foreman wants more hands
+    Saved: The mine is closed
+    Still: Someone turned the lamps off, and nothing happened
+    Flag: The flag is on the lift, and the lift is going up.
+    Warning: Tonight the Foreman comes. Spend everything.
+    Court:
+    - miner
+    - mole
+    - runner
+    Tune: _mine
+    Roof: 1
+  air:
+    dayLow: {r: 0.27, g: 0.2, b: 0.17, a: 1}
+    nightLow: {r: 0.095, g: 0.065, b: 0.115, a: 1}
+    bossLow: {r: 0.17, g: 0.05, b: 0.21, a: 1}
+    dayTop: {r: 0.55, g: 0.66, b: 0.72, a: 1}
+    nightTop: {r: 0.03, g: 0.03, b: 0.07, a: 1}
+    bossTop: {r: 0.08, g: 0.02, b: 0.11, a: 1}
+    dayAmbient: {r: 0.4, g: 0.335, b: 0.3, a: 1}
+    nightAmbient: {r: 0.185, g: 0.145, b: 0.215, a: 1}
+    bossAmbient: {r: 0.24, g: 0.13, b: 0.29, a: 1}
+    sun: {r: 0.85, g: 0.88, b: 0.9, a: 1}
+    moon: {r: 0.62, g: 0.5, b: 0.85, a: 1}
+    bossMoon: {r: 0.85, g: 0.4, b: 1, a: 1}
+    sunPower: 0.55
+    moonPower: 0.3
+    dayFog: 60
+    nightFog: 46
+    lampDay: 0.75
+    red: 0
+  weather: 2

@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15c66f4e06d2fc54e94778db498a0efe, type: 3}
+  m_Name: Sleeper
+  m_EditorClassIdentifier: Wickwarden.Game::FoeCard
+  stats:
+    Key: sleeper
+    Name: Sleeper
+    Text: Gets up once, unless you burn it or take its head.
+    Health: 42
+    Speed: 2.5
+    Damage: 9
+    Reach: 1.3
+    Height: 1.95
+    Radius: 0.38
+    Pause: 1.2
+    Climb: 2
+    Xp: 10
+    Wax: 4
+    From: 1
+    Weight: 6
+    Aim: 2
+    Boss: 0
+    Fly: 0
+    Digs: 0
+    Rises: 1
+    Helmet: 0
+    Land: 3
+  prefab: {fileID: 2474751420939126785, guid: 62ca4db4f7e44bd45af511309a944998, type: 3}
