@@ -175,9 +175,33 @@ public class WickTests
     [Test]
     public void EveryKindShowsUpInAStory()
     {
-        var seen = new HashSet<int>();
-        for (int n = 1; n <= 6; n++) foreach (var s in Nights.Plan(n, 21)) seen.Add(s.Foe);
-        Assert.AreEqual(Content.Foes.Length, seen.Count);
+        foreach (var land in Land.All)
+        {
+            var seen = new HashSet<int>();
+            for (int n = 1; n <= 6; n++) foreach (var s in Nights.Plan(n, 21, land)) seen.Add(s.Foe);
+            Assert.AreEqual(Content.Foes.Count(land.Has), seen.Count, land.Name);
+            Assert.IsTrue(seen.All(i => land.Has(Content.Foes[i])), land.Name);
+        }
+    }
+
+    [Test]
+    public void TheWoodIsOpenAndTidy()
+    {
+        var land = Land.Of(1);
+        var p = land.Props();
+        Assert.Greater(p.Count(q => q.Model == "w_pine" && q.Solid), 60);
+        foreach (string one in new[] { "w_wagon", "w_bell", "w_watch", "candle" }) Assert.AreEqual(1, p.Count(q => q.Model == one), one);
+        var solid = p.Where(q => q.Solid && q.Model != "candle" && q.Model != "w_arch").ToList();
+        foreach (var g in Village.Gates)
+            for (float t = 0.12f; t <= 1f; t += 0.03f)
+                Assert.IsTrue(solid.All(q => Math.Pow(q.X - g.x * t, 2) + Math.Pow(q.Z - g.z * t, 2) > Math.Pow(Village.Size(q.Model) * 0.8, 2)), "path blocked at " + g + t);
+        for (int i = 0; i < solid.Count; i++)
+            for (int j = i + 1; j < solid.Count; j++)
+            {
+                double d = Math.Sqrt(Math.Pow(solid[i].X - solid[j].X, 2) + Math.Pow(solid[i].Z - solid[j].Z, 2));
+                Assert.Greater(d, (Village.Size(solid[i].Model) + Village.Size(solid[j].Model)) * 0.6, solid[i].Model + " on " + solid[j].Model);
+            }
+        for (int c = 0; c < Field.N * Field.N; c++) if (Field.X(c) * Field.X(c) + Field.Z(c) * Field.Z(c) < 46f * 46f) Assert.Less(Math.Abs(land.Ground(Field.X(c), Field.Z(c)) - land.Ground(Field.X(c) + 1f, Field.Z(c))), 1.05f, "a step in the ground at " + Field.X(c) + "," + Field.Z(c));
     }
 
     static Field Town()

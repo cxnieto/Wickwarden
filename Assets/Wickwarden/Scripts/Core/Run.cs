@@ -23,6 +23,7 @@ namespace Wick.Core
     {
         public bool active;
         public string hero = "warden";
+        public int map;
         public int night = 1, wax = 60, xp, level = 1, points, bombs = 2, kills, revives, rerolls, relicsOwed, seed = 1;
         public float health = -1f, candle = -1f, time;
         public bool flagged;
@@ -59,7 +60,7 @@ namespace Wick.Core
             if (s.candle < 0f) s.candle = MaxCandle;
         }
 
-        public static RunState Fresh(string hero, int seed) => new RunState { active = true, hero = hero, seed = seed };
+        public static RunState Fresh(string hero, int seed, int map = 0) => new RunState { active = true, hero = hero, seed = seed, map = map };
 
         public void Refresh()
         {

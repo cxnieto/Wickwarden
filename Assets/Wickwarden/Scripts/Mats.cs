@@ -20,7 +20,8 @@ public static class Mats
     {
         m.SetTexture("_BaseMap", Resources.Load<Texture2D>(path));
         m.enableInstancing = !path.StartsWith("Foes/");
-        if (path.EndsWith("tree_b")) m.SetFloat("_Sway", 1f);
+        if (path.EndsWith("tree_b") || path.EndsWith("w_pine")) m.SetFloat("_Sway", 1f);
+        if (path.EndsWith("w_fern")) m.SetFloat("_Sway", 0.7f);
         if (path.EndsWith("flag")) m.SetFloat("_Sway", 0.8f);
         if (path.StartsWith("Arms/")) m.SetFloat("_Glow", 1.6f);
     });

@@ -47,7 +47,7 @@ public class Main : MonoBehaviour
         Save.Load();
         Options.Apply();
         Fx.Make();
-        Town = Town.Make();
+        Town = global::Town.Make(Land.Of(Save.Run.active ? Save.Run.map : 0));
         Warden = Warden.Make();
         Warden.Fell = () => Lose(false);
         Warden.Climbed = () => Save.Book.climbs++;
@@ -91,6 +91,16 @@ public class Main : MonoBehaviour
         Screens.Title();
     }
 
+    /// Takes down the place you were in and builds the one the run happens in.
+    void Visit(int map)
+    {
+        var land = Land.Of(map);
+        if (global::Town.Land == land) return;
+        Town.gameObject.SetActive(false);
+        Destroy(Town.gameObject);
+        Town = global::Town.Make(land);
+    }
+
     void Clean()
     {
         Horde.Clear();
@@ -110,9 +120,9 @@ public class Main : MonoBehaviour
         Cursor.visible = on;
     }
 
-    public void NewRun(string hero)
+    public void NewRun(string hero, int map)
     {
-        Save.Run = Run.Fresh(hero, (int)(System.DateTime.UtcNow.Ticks % 100000) + 1);
+        Save.Run = Run.Fresh(hero, (int)(System.DateTime.UtcNow.Ticks % 100000) + 1, map);
         Save.Book.runs++;
         Resume();
         if (Run.S.night == 1) Screens.Letter(0);
@@ -121,6 +131,7 @@ public class Main : MonoBehaviour
     public void Resume()
     {
         Clean();
+        Visit(Save.Run.map);
         Run = new Run(Save.Run);
         Warden.Run = Run;
         Yard.Sync();
@@ -142,7 +153,7 @@ public class Main : MonoBehaviour
         Sound.Song("day");
         Warden.Active = true;
         if (move) Warden.Put(Town.Stand(0f, -13f), 25f);
-        Hud.Say(Loc.F("Day {0}", Run.S.night), 2.6f, Run.S.night == Nights.Final ? "Tonight the King comes. Spend everything." : "Visit the peddler, then ring the bell");
+        Hud.Say(Loc.F("Day {0}", Run.S.night), 2.6f, Run.S.night == Nights.Final ? global::Town.Land.Warning : "Visit the peddler, then ring the bell");
         coachAt = Time.time + 3f;
     }
 
@@ -155,7 +166,7 @@ public class Main : MonoBehaviour
         Save.Run = Run.S;
         Save.Write();
         int n = Run.S.night;
-        plan = Nights.Plan(n, (uint)Run.S.seed);
+        plan = Nights.Plan(n, (uint)Run.S.seed, global::Town.Land);
         spawned = 0;
         clock = 0f;
         idle = 0f;
@@ -168,11 +179,12 @@ public class Main : MonoBehaviour
         Town.Blood = king ? 1f : 0f;
         Sound.Play("tollnight", 0.9f, 1f, 0f);
         if (king) Sound.Song("boss"); else Sound.Song("night_low", "night_high");
-        var fresh = Nights.New(n);
-        string below = king ? "The Gloom King walks tonight" : null;
+        var fresh = Nights.New(n, global::Town.Land);
+        string below = king ? global::Town.Land.Rises : null;
         if (!king && fresh.Count > 0 && n > 1) below = Loc.F("New tonight: {0}", string.Join(", ", fresh.ConvertAll(f => Loc.T(f.Name))));
         Hud.Say(Loc.F("Night {0}", n), 3.4f, below ?? "Keep the candle lit");
-        Save.Book.bestNight = Mathf.Max(Save.Book.bestNight, n);
+        if (global::Town.Land.Index == 1) Save.Book.bestWood = Mathf.Max(Save.Book.bestWood, n);
+        else Save.Book.bestNight = Mathf.Max(Save.Book.bestNight, n);
         Earned();
     }
 
@@ -257,10 +269,10 @@ public class Main : MonoBehaviour
             if (Yard.Building != null) Hud.Prompt(Yard.Fits ? Loc.F("{0} place   ·   wheel turn   ·   {1} done", Controls.Name("CLICK"), Controls.Name("RIGHT CLICK")) : Loc.T("It does not fit here"));
             return;
         }
-        bool stall = Near(p, Village.StallX, Village.StallZ, 4.4f), bell = Near(p, Village.BellX, Village.BellZ, 3.4f);
+        bool stall = Near(p, global::Town.Land.StallX, global::Town.Land.StallZ, 4.4f), bell = Near(p, global::Town.Land.BellX, global::Town.Land.BellZ, 3.4f);
         var trap = stall || bell ? null : Yard.Under(p + Warden.transform.forward * 1.2f);
         Hud.Prompt(stall ? Loc.F("{0} trade with the peddler", Controls.Name("E")) : bell ? Loc.F("{0} ring the bell and begin the night", Controls.Name("E")) : trap != null ? Loc.F("{0} take this trap down for half its price", Controls.Name("E")) : null);
-        Pointing = !stall && !bell && !Options.Taught ? new Vector3(Village.StallX, 0f, Village.StallZ) : null;
+        Pointing = !stall && !bell && !Options.Taught ? new Vector3(global::Town.Land.StallX, 0f, global::Town.Land.StallZ) : null;
         PointColor = gold;
         if (!Controls.Use) return;
         if (stall) { Freeze(); Screens.Shop(0); }
@@ -346,6 +358,8 @@ public class Main : MonoBehaviour
         if (h.LastCause == Hollow.Cause.Fire) book.burns++;
         if (h.LastCause == Hollow.Cause.Blast) book.blasts++;
         if (h.Elite) book.elites++;
+        if (h.Foe.Key == "briar") book.briars++;
+        if (h.Foe.Key == "moth") book.moths++;
         int drop = Mathf.CeilToInt(h.Foe.Wax * (h.Elite ? 4f : 1f) * Run.Sheet.Scale(Stat.Wax) * 0.4f);
         if (drop > 0 && (h.Elite || h.Foe.Boss || Random.value < 0.6f)) Yard.Leave(0, h.Pos, h.Foe.Boss ? drop : Mathf.CeilToInt(drop * 1.6f));
         if (h.Elite || Run.Roll(0.045f + Run.Sheet[Stat.AmmoDrop])) Yard.Leave(1, h.Pos, 1);
@@ -390,7 +404,7 @@ public class Main : MonoBehaviour
 
     void KingDown()
     {
-        Save.Book.kings++;
+        if (global::Town.Land.Index == 1) Save.Book.stags++; else Save.Book.kings++;
         Time.timeScale = 0.35f;
         StartCoroutine(Slow());
         Sound.Play("king", 1f, 0.7f);
@@ -400,7 +414,7 @@ public class Main : MonoBehaviour
         flagHold = 0f;
         Town.RaiseFlag();
         plan = plan.GetRange(0, spawned);
-        Hud.Say("The King is out", 5f, "Climb the tower and touch the flag");
+        Hud.Say(global::Town.Land.Falls, 5f, "Climb the tower and touch the flag");
     }
 
     IEnumerator Slow()
@@ -418,7 +432,7 @@ public class Main : MonoBehaviour
         if (Horde.All.Count < 34 && (flagHold -= dt) <= 0f)
         {
             flagHold = 0.8f;
-            Enter(Content.Foes[Random.value < 0.55f ? 0 : Random.value < 0.6f ? 1 : 2], Random.Range(0, Nights.Gates), false);
+            Enter(Content.Foes[Content.FoeIndex(global::Town.Land.Court[Random.value < 0.55f ? 0 : Random.value < 0.6f ? 1 : 2])], Random.Range(0, Nights.Gates), false);
         }
         if (Town.FlagUp && (Warden.transform.position - Town.FlagAt).sqrMagnitude < 5f) StartCoroutine(Win());
         else if (!Town.FlagUp && (Warden.transform.position - Town.FlagAt).sqrMagnitude < 9f) Hud.Prompt(Loc.T("Hold on, it is still going up"));
@@ -437,10 +451,10 @@ public class Main : MonoBehaviour
         Town.Blood = 0f;
         Sound.Song("win");
         Sound.Play("win", 1f, 1f, 0f);
-        Hud.Say("Morning", 5f, "The village is still here");
+        Hud.Say("Morning", 5f, global::Town.Land.Still);
         var b = Save.Book;
-        b.wins++;
-        if (!b.wonWith.Contains(Run.Hero.Key)) b.wonWith.Add(Run.Hero.Key);
+        if (global::Town.Land.Index == 1) b.woods++; else b.wins++;
+        if (global::Town.Land.Index == 0 && !b.wonWith.Contains(Run.Hero.Key)) b.wonWith.Add(Run.Hero.Key);
         if (b.bestTime <= 0f || Run.S.time < b.bestTime) b.bestTime = Run.S.time;
         Run.S.flagged = true;
         Night();
@@ -485,7 +499,8 @@ public class Main : MonoBehaviour
             b.meleeOnly |= Arms.OnlyMelee;
         }
         b.bestKills = Mathf.Max(b.bestKills, Run.S.kills);
-        b.bestNight = Mathf.Max(b.bestNight, Run.S.night + 1);
+        if (global::Town.Land.Index == 1) b.bestWood = Mathf.Max(b.bestWood, Run.S.night + 1);
+        else b.bestNight = Mathf.Max(b.bestNight, Run.S.night + 1);
         b.time += Log.time;
         Earned();
     }
@@ -557,7 +572,7 @@ public class Main : MonoBehaviour
         var s = Run.S;
         switch (lesson)
         {
-            case 0: Hud.Hint(Controls.Name("WASD"), "Walk to the peddler under the striped roof"); if (Near(Warden.transform.position, Village.StallX, Village.StallZ, 5f)) lesson++; break;
+            case 0: Hud.Hint(Controls.Name("WASD"), "Walk to the peddler under the striped roof"); if (Near(Warden.transform.position, global::Town.Land.StallX, global::Town.Land.StallZ, 5f)) lesson++; break;
             case 1: Hud.Hint(Controls.Name("E"), "Buy a trap or some bombs. Wax is all the money there is"); if (s.traps.Count > 0 || s.bombs > 2 || s.arms.Count > 2 || s.wax < 60 || Phase == Phase.Night) lesson++; break;
             case 2: Hud.Hint(Controls.Name("SPACE"), "Jump against a wall or a roof to climb it"); if (Warden.Climbing || Phase == Phase.Night) lesson++; break;
             case 3: Hud.Hint(Controls.Name("E"), "Ring the bell under the small roof when you are ready"); if (Phase == Phase.Night) { lesson++; coachAt = Time.time; } break;
@@ -570,9 +585,9 @@ public class Main : MonoBehaviour
 #if UNITY_EDITOR
     // ---- shortcuts for testing in the editor -------------------------------------------------------------
 
-    public void TestNight(int night, int wax)
+    public void TestNight(int night, int wax, int map = 0)
     {
-        Save.Run = Run.Fresh("warden", 7);
+        Save.Run = Run.Fresh("warden", 7, map);
         Save.Run.night = night;
         Save.Run.wax = wax;
         Options.Taught = true;
@@ -630,6 +645,7 @@ public class Main : MonoBehaviour
             case 15: Screens.Won(); break;
             case 16: Screens.Credits(Screens.Title); break;
             case 17: Screens.Heroes(Screens.Title); break;
+            case 19: Screens.Lands(Screens.Title); break;
             case 18: Run.S.points = 1; Screens.Skills(Run.SkillCards(), () => { }); break;
         }
     }
@@ -652,6 +668,7 @@ public class Main : MonoBehaviour
         }
     }
 
+    public void TestPhoto(bool on) { Hud.Root.GetComponentInParent<Canvas>().enabled = !on; Arms.Shown = !on; }
     public void TestGod(bool on) => Warden.God = on;
     public void TestGive(string weapon) { Run.Give(weapon); Arms.Switch(Run.S.arms.Count - 1); }
     public void TestPut(float x, float z, float facing, float pitch) { Warden.Put(new Vector3(x, Town.Floor(x, z), z), facing); Warden.Look(facing, pitch); }

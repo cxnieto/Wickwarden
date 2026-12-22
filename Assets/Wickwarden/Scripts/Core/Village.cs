@@ -88,7 +88,7 @@ namespace Wick.Core
             return l;
         }
 
-        static void Scatter(List<Prop> l, Dice d, int count, float near, float far, float gap, params string[] models)
+        public static void Scatter(List<Prop> l, Dice d, int count, float near, float far, float gap, params string[] models)
         {
             for (int made = 0, tries = 0; made < count && tries < 900; tries++)
             {
@@ -104,7 +104,7 @@ namespace Wick.Core
 
         public static float Size(string model) => model switch
         {
-            "candle" => 2.4f, "stall" => 2.4f, "tower" => 3.3f, "belfry" => 1.8f, "well" => 1.5f, "house_a" => 4.3f, "house_b" => 4.4f, "house_c" => 3.4f, "gate" => 1f, "fence" => 1.4f, "cart" => 1.8f, "lamp" => 0.4f, _ => 0.8f
+            "candle" => 2.4f, "stall" => 2.4f, "tower" => 3.3f, "belfry" => 1.8f, "well" => 1.5f, "house_a" => 4.3f, "house_b" => 4.4f, "house_c" => 3.4f, "gate" => 1f, "fence" => 1.4f, "cart" => 1.8f, "lamp" => 0.4f, "w_wagon" => 2.3f, "w_watch" => 3f, "w_bell" => 1.6f, "w_cabin" => 4.2f, "w_tent" => 2.3f, "w_oak" => 2.3f, "w_arch" => 1f, "w_log" => 2.4f, "w_mush" => 1f, "w_pine" => 0.7f, "w_fern" => 0.1f, _ => 0.8f
         };
 
         public static bool Free(List<Prop> l, float x, float z, float gap)

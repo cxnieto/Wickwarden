@@ -7,7 +7,8 @@ namespace Wick.Core
     [Serializable]
     public sealed class Book
     {
-        public int runs, wins, bestNight, bestLevel, kills, heads, burns, blasts, kings, traps, waxEarned, elites, climbs, bestKills;
+        public int runs, wins, bestNight, bestLevel, kills, heads, burns, blasts, kings, traps, waxEarned, elites, climbs, bestKills, woods, stags, briars, moths, bestWood;
+        public int Furthest => System.Math.Max(bestNight, bestWood);
         public float time, bestTime;
         public bool flawless, untouched, poor, meleeOnly, taught;
         public List<string> feats = new List<string>();
@@ -35,13 +36,13 @@ namespace Wick.Core
 
         public static readonly Feat[] All =
         {
-            F("First Light", "See the sun come up once", b => b.bestNight >= 2),
-            F("Night Shift", "Reach night 4", b => b.bestNight >= 4),
+            F("First Light", "See the sun come up once", b => b.Furthest >= 2),
+            F("Night Shift", "Reach night 4", b => b.Furthest >= 4),
             F("The King Is Here", "Reach night 6", b => b.bestNight >= 6),
             F("Raise the Flag", "Finish the village", b => b.wins >= 1),
             F("Habit", "Finish the village 5 times", b => b.wins >= 5),
-            F("Long Night", "Reach night 10", b => b.bestNight >= 10),
-            F("No Morning", "Reach night 15", b => b.bestNight >= 15),
+            F("Long Night", "Reach night 10", b => b.Furthest >= 10),
+            F("No Morning", "Reach night 15", b => b.Furthest >= 15),
             F("Snuffed", "Snuff out 100 Hollow", b => b.kills >= 100),
             F("Undertaker", "Snuff out 1,000 Hollow", b => b.kills >= 1000),
             F("The Last Wick", "Snuff out 5,000 Hollow", b => b.kills >= 5000),
@@ -59,6 +60,9 @@ namespace Wick.Core
             F("Steady Flame", "Finish a night from the third on with the candle untouched", b => b.flawless),
             F("Old Ways", "Finish a night from the third on using only melee", b => b.meleeOnly),
             F("Full House", "Finish the village with every warden", b => b.wonWith.Count >= Content.Heroes.Length),
+            F("Out of the Woods", "Finish the Old Wood", b => b.woods >= 1),
+            F("Firewood", "Snuff out 200 Briars", b => b.briars >= 200),
+            F("Lights Off", "Bring down 100 Candle Moths", b => b.moths >= 100),
         };
 
         public static List<Feat> Check(Book b)

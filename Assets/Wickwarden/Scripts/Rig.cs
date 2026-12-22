@@ -14,6 +14,7 @@ public sealed class Rig
     public readonly CapsuleCollider Body;
     public readonly SphereCollider Head;
     public readonly float Tall;
+    public float Floor;
     readonly GameObject root;
     readonly Dictionary<string, Bone> bones = new();
     readonly Renderer skin;
@@ -47,8 +48,8 @@ public sealed class Rig
         Head = h.AddComponent<SphereCollider>();
         Head.radius = foe.Height * (foe.Key == "leaper" ? 0.2f : foe.Boss ? 0.095f : 0.1f) / Mathf.Max(0.001f, h.transform.lossyScale.x);
         seed = Random.value * 10f;
-        hunch = key switch { "runner" => 14f, "leaper" => 0f, "brute" => 6f, "wailer" => -4f, "king" => 4f, _ => 5f };
-        swing = key switch { "runner" => 42f, "leaper" => 36f, "brute" => 22f, "bloater" => 20f, "wailer" => 9f, "king" => 20f, _ => 25f };
+        hunch = key switch { "runner" => 14f, "leaper" => 0f, "brute" => 6f, "wailer" => -4f, "king" => 4f, "stag" => 8f, "briar" => 12f, "moth" => 0f, _ => 5f };
+        swing = key switch { "runner" => 42f, "leaper" => 36f, "brute" => 22f, "bloater" => 20f, "wailer" => 9f, "king" or "stag" => 20f, "briar" => 44f, "moth" => 6f, _ => 25f };
         fire = Env.Flame(root.transform, Vector3.up * foe.Height * 0.35f, foe.Height * 0.6f, foe.Height * 0.95f, 1);
         fire.gameObject.SetActive(false);
     }
@@ -75,6 +76,8 @@ public sealed class Rig
         block.SetFloat(Flash, 0f);
         block.SetFloat(Heat, 0f);
         skin.SetPropertyBlock(block);
+        var at = root.transform.position;
+        if (at.y > Floor + 0.05f && t < 1.1f) root.transform.position = new Vector3(at.x, Mathf.MoveTowards(at.y, Floor, Time.deltaTime * 7f), at.z);
         if (t > 1.1f) root.transform.position += Vector3.down * Time.deltaTime * 0.12f;
     }
 
@@ -115,6 +118,15 @@ public sealed class Rig
         float kneeL = Mathf.Max(0f, -c) * swing * 1.1f * go, kneeR = Mathf.Max(0f, c) * swing * 1.1f * go;
         if (key is "shambler" or "bloater") { armL -= 38f; armR -= 26f; }
         if (key == "wailer") { lift += Mathf.Sin(phase * 0.8f) * 0.06f + 0.1f; armL = -18f + breath * 6f; armR = -14f - breath * 6f; }
+        if (key == "stag" && pace == Pace.Strike && blow == 2)
+        {
+            float q = clock / strike, low = Mathf.Clamp01(q * 5f) * Mathf.Clamp01((1f - q) * 5f), run = q is > 0.32f and < 0.78f ? 1f : 0f, st = Mathf.Sin(clock * 15f) * run;
+            root.transform.SetPositionAndRotation(at + Vector3.up * Mathf.Abs(st) * 0.22f, Quaternion.Euler(0f, turn, 0f));
+            Bend("hips", 8f * low); Bend("spine", 22f * low); Bend("chest", 20f * low); Bend("neck", 6f * low); Bend("head", 30f * low);
+            Bend("armL1", 40f * low + st * 30f); Bend("armR1", 40f * low - st * 30f); Bend("armL2", -30f * low); Bend("armR2", -30f * low);
+            Bend("legL1", st * 48f); Bend("legR1", -st * 48f); Bend("legL2", Mathf.Max(0f, st) * 50f); Bend("legR2", Mathf.Max(0f, -st) * 50f);
+            return;
+        }
         switch (pace)
         {
             case Pace.Strike:
@@ -176,6 +188,16 @@ public sealed class Rig
         {
             Bend("armL1", armL, 0f, 3f);
             Bend("armR1", armR, 0f, -3f);
+        }
+        if (key == "moth")
+        {
+            float flap = Mathf.Sin(Time.time * 19f + seed) * (pace == Pace.Strike ? 24f : 38f);
+            Bend("armL1", 0f, -flap * 0.35f, flap);
+            Bend("armR1", 0f, flap * 0.35f, -flap);
+            Bend("hips", 18f + breath * 6f);
+            Bend("legL1", 24f + breath * 8f);
+            Bend("legR1", 30f - breath * 8f);
+            return;
         }
         Bend("armL2", elbow);
         Bend("armR2", elbow);

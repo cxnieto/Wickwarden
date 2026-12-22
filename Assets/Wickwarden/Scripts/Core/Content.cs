@@ -58,7 +58,8 @@ namespace Wick.Core
         public int Xp, Wax, From;
         public float Weight;
         public Aim Aim;
-        public bool Boss;
+        public bool Boss, Fly;
+        public int Land = -1;
     }
 
     public static class Content
@@ -210,7 +211,10 @@ namespace Wick.Core
             new Foe { Key = "bloater", Name = "Bloater", Text = "Pop it far away from anything you love.", Health = 120, Speed = 1.5f, Damage = 42, Reach = 1.7f, Height = 1.75f, Radius = 0.6f, Pause = 0.8f, Climb = 0.9f, Xp = 20, Wax = 9, From = 3, Weight = 1.8f, Aim = Aim.Candle },
             new Foe { Key = "wailer", Name = "Wailer", Text = "While she sings, the others run.", Health = 105, Speed = 2.1f, Damage = 10, Reach = 1.5f, Height = 2.0f, Radius = 0.42f, Pause = 1.2f, Climb = 2.4f, Xp = 26, Wax = 12, From = 4, Weight = 1.1f, Aim = Aim.Nearest },
             new Foe { Key = "brute", Name = "Brute", Text = "Soaks up everything. Fears the back of its own head.", Health = 460, Speed = 1.65f, Damage = 30, Reach = 2.1f, Height = 2.3f, Radius = 0.8f, Pause = 1.9f, Climb = 1.1f, Xp = 60, Wax = 30, From = 4, Weight = 0.9f, Aim = Aim.Candle },
-            new Foe { Key = "king", Name = "The Gloom King", Text = "He was the first to let his candle go out.", Health = 9500, Speed = 2.0f, Damage = 34, Reach = 4.2f, Height = 3.7f, Radius = 1.3f, Pause = 2.4f, Climb = 2.2f, Xp = 900, Wax = 300, From = 6, Weight = 0f, Aim = Aim.Player, Boss = true },
+            new Foe { Key = "king", Name = "The Gloom King", Text = "He was the first to let his candle go out.", Health = 9500, Speed = 2.0f, Damage = 34, Reach = 4.2f, Height = 3.7f, Radius = 1.3f, Pause = 2.4f, Climb = 2.2f, Xp = 900, Wax = 300, From = 6, Weight = 0f, Aim = Aim.Player, Boss = true, Land = 0 },
+            new Foe { Key = "briar", Name = "Briar", Text = "Small, sharp, and never alone.", Health = 27, Speed = 4.1f, Damage = 5, Reach = 1.15f, Height = 1.15f, Radius = 0.34f, Pause = 0.9f, Climb = 4.2f, Xp = 6, Wax = 2, From = 1, Weight = 6f, Aim = Aim.Nearest, Land = 1 },
+            new Foe { Key = "moth", Name = "Candle Moth", Text = "Flies over your walls and drinks the flame.", Health = 36, Speed = 3.5f, Damage = 8, Reach = 1.5f, Height = 1.5f, Radius = 0.55f, Pause = 1.2f, Xp = 13, Wax = 6, From = 2, Weight = 3f, Aim = Aim.Candle, Fly = true, Land = 1 },
+            new Foe { Key = "stag", Name = "The Antlered One", Text = "He carries a candle for every name he forgot.", Health = 10200, Speed = 2.2f, Damage = 36, Reach = 4.2f, Height = 3.7f, Radius = 1.3f, Pause = 2.4f, Climb = 2.2f, Xp = 950, Wax = 320, From = 6, Weight = 0f, Aim = Aim.Player, Boss = true, Land = 1 },
         };
 
         public static int FoeIndex(string key) { for (int i = 0; i < Foes.Length; i++) if (Foes[i].Key == key) return i; return -1; }

@@ -24,8 +24,9 @@ namespace Wick.Core
         public static float SpeedScale(int night) => Math.Min(1.35f, 1f + (night - 1) * 0.03f);
         public static bool HasBoss(int night) => night >= Final && night % Final == 0;
 
-        public static List<Spawn> Plan(int night, uint seed)
+        public static List<Spawn> Plan(int night, uint seed, Land land = null)
         {
+            land = land ?? Land.All[0];
             var dice = new Dice(seed * 7919u + (uint)night * 104729u);
             var list = new List<Spawn>();
             int total = Count(night), waves = Math.Min(5, 2 + night / 2);
@@ -37,26 +38,26 @@ namespace Wick.Core
                 int gate = dice.Range(Gates), other = (gate + 1 + dice.Range(Gates - 1)) % Gates;
                 for (int i = 0; i < n; i++)
                 {
-                    int foe = Pick(night, dice);
+                    int foe = Pick(night, dice, land);
                     bool elite = night >= 2 && dice.Chance(0.02f + 0.006f * night);
                     float at = start + span * (float)Math.Pow((i + dice.Value) / n, 0.8);
                     list.Add(new Spawn(at, foe, dice.Chance(0.62f) ? gate : dice.Chance(0.6f) ? other : dice.Range(Gates), elite));
                 }
             }
-            if (HasBoss(night)) list.Add(new Spawn(6f, Content.FoeIndex("king"), dice.Range(Gates), false));
+            if (HasBoss(night)) list.Add(new Spawn(6f, Content.FoeIndex(land.Boss), dice.Range(Gates), false));
             list.Sort((a, b) => a.At.CompareTo(b.At));
             return list;
         }
 
-        static int Pick(int night, Dice dice)
+        static int Pick(int night, Dice dice, Land land)
         {
             float sum = 0f;
-            foreach (var f in Content.Foes) if (!f.Boss && f.From <= night) sum += Weight(f, night);
+            foreach (var f in Content.Foes) if (!f.Boss && land.Has(f) && f.From <= night) sum += Weight(f, night);
             float r = dice.Value * sum;
             for (int i = 0; i < Content.Foes.Length; i++)
             {
                 var f = Content.Foes[i];
-                if (f.Boss || f.From > night) continue;
+                if (f.Boss || !land.Has(f) || f.From > night) continue;
                 r -= Weight(f, night);
                 if (r <= 0f) return i;
             }
@@ -66,10 +67,10 @@ namespace Wick.Core
         static float Weight(Foe f, int night) => f.Weight * (f.From <= 1 ? 1f : Math.Min(1.8f, 0.6f + 0.25f * (night - f.From + 1)));
 
         /// The first night a kind of Hollow can appear is announced to the player.
-        public static List<Foe> New(int night)
+        public static List<Foe> New(int night, Land land)
         {
             var l = new List<Foe>();
-            foreach (var f in Content.Foes) if (f.From == night) l.Add(f);
+            foreach (var f in Content.Foes) if (f.From == night && land.Has(f)) l.Add(f);
             return l;
         }
     }

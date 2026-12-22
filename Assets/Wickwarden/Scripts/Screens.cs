@@ -106,15 +106,47 @@ public class Screens
             y -= note != null ? 114f : 84f;
         }
         var run = Save.Run;
-        if (run.active) Item("Continue", () => { Close(); main.Resume(); }, Loc.F("{0}   ·   day {1}   ·   level {2}", Array.Find(Content.Heroes, h => h.Key == run.hero)?.Name ?? "", run.night, run.level));
-        Item(run.active ? "Start again" : "Begin", () => Heroes(Title));
+        if (run.active) Item("Continue", () => { Close(); main.Resume(); }, Loc.F("{0}   ·   day {1}   ·   level {2}", Land.Of(run.map).Name, run.night, run.level));
+        Item(run.active ? "Start again" : "Begin", () => Lands(Title));
         Item("The Book", () => Almanac(0, Title));
         Item("Achievements", () => Record(0, Title));
         Item("Options", () => Settings(Title));
         Item("Credits", () => Credits(Title));
         Item("Quit", main.Quit);
         Kit.Label(p, "A game by Christian Xavier Nieto", 22, Kit.BL, 92f, 26f, Theme.Mute, TextAnchor.LowerLeft, 560f);
-        Kit.Label(p, "v3.0", 20, Kit.BR, -30f, 26f, Theme.Dim, TextAnchor.LowerRight, 200f);
+        Kit.Label(p, "v3.1", 20, Kit.BR, -30f, 26f, Theme.Dim, TextAnchor.LowerRight, 200f);
+        Done();
+    }
+
+    int land;
+
+    public void Lands(Action back)
+    {
+        var p = Page("Which candle?", 1500f, 860f, back);
+        for (int i = 0; i < Land.All.Length; i++)
+        {
+            var l = Land.All[i];
+            bool open = l.Open(Save.Book);
+            int k = i;
+            var c = Kit.Button(p, open ? "card" : "card_off", Kit.TL, 50f + i * 710f, -148f, 690f, 640f, () => { if (!open) { Sound.Play("no", 0.5f); return; } land = k; Heroes(() => Lands(back)); });
+            var view = Kit.Box(c.transform, "land_" + l.Key, Kit.TC, 0f, -24f, 640f, 360f);
+            view.type = Image.Type.Simple;
+            if (!open) view.color = new Color(0.34f, 0.34f, 0.4f);
+            Kit.Head(c.transform, l.Name, 44, Kit.TC, 0f, -404f, open ? Theme.Paper : Theme.Mute, TextAnchor.UpperCenter, 640f);
+            Kit.Label(c.transform, l.Text, 26, Kit.TC, 0f, -462f, Theme.Mute, TextAnchor.UpperCenter, 600f, 70f);
+            if (open)
+            {
+                bool won = i == 0 ? Save.Book.wins > 0 : Save.Book.woods > 0;
+                int best = i == 0 ? Save.Book.bestNight : Save.Book.bestWood;
+                Kit.Label(c.transform, won ? Loc.T("The flag is up") : best > 0 ? Loc.F("Best night: {0}", best) : Loc.T("Nobody has kept it yet"), 26, Kit.BC, 0f, 38f, won ? Theme.Moss : Theme.Wax, TextAnchor.LowerCenter, 600f);
+                First(c);
+            }
+            else
+            {
+                Kit.Icon(c.transform, "i_lock", Kit.TC, 0f, -160f, 84f, Theme.Mute);
+                Kit.Label(c.transform, l.Unlock, 26, Kit.BC, 0f, 38f, Theme.Wax, TextAnchor.LowerCenter, 600f);
+            }
+        }
         Done();
     }
 
@@ -125,7 +157,7 @@ public class Screens
         {
             var h = Content.Heroes[i];
             bool open = Save.Book.Unlocked(h);
-            var c = Kit.Button(p, open ? "card" : "card_off", Kit.TL, 50f + i * 334f, -148f, 324f, 650f, () => { if (!open) { Sound.Play("no", 0.5f); return; } Close(); main.NewRun(h.Key); });
+            var c = Kit.Button(p, open ? "card" : "card_off", Kit.TL, 50f + i * 334f, -148f, 324f, 650f, () => { if (!open) { Sound.Play("no", 0.5f); return; } Close(); main.NewRun(h.Key, land); });
             Kit.Icon(c.transform, "h_" + h.Key, Kit.TC, 0f, -16f, 230f, open ? null : new Color(0.07f, 0.06f, 0.08f));
             Kit.Head(c.transform, h.Name, 36, Kit.TC, 0f, -254f, open ? Theme.Paper : Theme.Mute, TextAnchor.UpperCenter, 300f);
             Kit.Label(c.transform, h.Text, 23, Kit.TC, 0f, -302f, Theme.Mute, TextAnchor.UpperCenter, 280f, 62f);
@@ -253,7 +285,7 @@ public class Screens
             First(c);
         }
         Kit.Head(p, Loc.F("{0} of {1} built", Run.S.traps.Count, Run.MaxTraps), 32, Kit.BC, 0f, 126f, Run.S.traps.Count >= Run.MaxTraps ? Theme.Blood : Theme.Paper, TextAnchor.LowerCenter, 700f);
-        Kit.Label(p, "Pick one and place it in the village. Traps stay every night. Stand next to one by day to take it down.", 24, Kit.BC, 0f, 80f, Theme.Mute, TextAnchor.LowerCenter, 1500f);
+        Kit.Label(p, "Pick one and place it near the candle. Traps stay every night. Stand next to one by day to take it down.", 24, Kit.BC, 0f, 80f, Theme.Mute, TextAnchor.LowerCenter, 1500f);
     }
 
     void ShopSupplies(RectTransform p)
@@ -359,8 +391,10 @@ public class Screens
         else main.Unpause();
     }
 
-    public void Letter(int i, Action back = null)
+    /// Counted from the first letter of the place you are in, or from the very first one when it comes from the book.
+    public void Letter(int i, Action back = null, bool book = false)
     {
+        if (!book) i += Town.Land.Index * 7;
         Action leave = back ?? Resume;
         if (back == null) main.Freeze();
         Fresh(0.72f, leave);
@@ -397,13 +431,13 @@ public class Screens
         Kit.Label(p, candle ? "The dark was waiting just outside." : "They walked past you, towards the light.", 28, Kit.TC, 0f, -146f, Theme.Mute, TextAnchor.UpperCenter, 900f);
         Sums(p, -216f);
         Kit.Button(p, "btn", Kit.BC, 230f, 60f, 420f, 90f, main.ToTitle, "Leave", 38);
-        Done(Kit.Button(p, "btn", Kit.BC, -230f, 60f, 420f, 90f, () => Heroes(main.ToTitle), "Try again", 38));
+        Done(Kit.Button(p, "btn", Kit.BC, -230f, 60f, 420f, 90f, () => { land = Run.S.map; Heroes(main.ToTitle); }, "Try again", 38));
     }
 
     public void Won()
     {
-        var p = Page("The village stands", 1140f, 720f, null, 0.62f);
-        Kit.Label(p, "The flag is up, and there are torches on the road.", 29, Kit.TC, 0f, -146f, Theme.Mute, TextAnchor.UpperCenter, 1000f);
+        var p = Page(Town.Land.Saved, 1140f, 720f, null, 0.62f);
+        Kit.Label(p, Town.Land.Flag, 29, Kit.TC, 0f, -146f, Theme.Mute, TextAnchor.UpperCenter, 1000f);
         Sums(p, -222f);
         Kit.Button(p, "btn", Kit.BC, -240f, 60f, 440f, 88f, () => { Close(); main.Day(true); main.Unpause(); }, "Stay for one more night", 30);
         Kit.Button(p, "btn", Kit.BC, 240f, 60f, 440f, 88f, main.ToTitle, "Leave", 34);
@@ -418,7 +452,7 @@ public class Screens
         var p = Page("Paused", 640f, 720f, Resume);
         float y = -150f;
         Press Item(string t, Action a) { var b = Kit.Button(p, "btn", Kit.TC, 0f, y, 500f, 84f, a, t, 34); y -= 98f; return b; }
-        var top = Item("Back to the village", Resume);
+        var top = Item("Keep going", Resume);
         Item("What you carry", () => Sheet(Pause));
         Item("The Book", () => Almanac(0, Pause));
         Item("Options", () => Settings(Pause));
@@ -487,10 +521,10 @@ public class Screens
             {
                 var f = Content.Foes[i];
                 bool met = Save.Book.seenFoes.Contains(f.Key);
-                var c = Kit.Box(p, met ? "card" : "card_off", Kit.TL, 50f + i % 4 * 407f, -232f - i / 4 * 346f, 397f, 336f);
+                var c = Kit.Box(p, met ? "card" : "card_off", Kit.TL, 50f + i % 6 * 271f, -232f - i / 6 * 346f, 262f, 336f);
                 Kit.Icon(c.transform, "f_" + f.Key, Kit.TC, 0f, -12f, 186f, met ? null : new Color(0.05f, 0.04f, 0.06f));
-                Kit.Head(c.transform, met ? f.Name : "???", 33, Kit.TC, 0f, -204f, met ? Theme.Paper : Theme.Dim, TextAnchor.UpperCenter, 360f);
-                Kit.Label(c.transform, met ? f.Text : Loc.F("Comes from night {0}", f.From), 23, Kit.TC, 0f, -248f, Theme.Mute, TextAnchor.UpperCenter, 340f, 66f);
+                Kit.Head(c.transform, met ? f.Name : "???", 29, Kit.TC, 0f, -200f, met ? Theme.Paper : Theme.Dim, TextAnchor.UpperCenter, 250f);
+                Kit.Label(c.transform, met ? f.Text : f.Land < 0 ? Loc.F("Comes from night {0}", f.From) : Loc.T(Land.Of(f.Land).Name) + "\n" + Loc.F("Comes from night {0}", f.From), 21, Kit.TC, 0f, -240f, Theme.Mute, TextAnchor.UpperCenter, 236f, 88f);
             }
         else if (tab == 1)
         {
@@ -508,15 +542,17 @@ public class Screens
         }
         else
         {
-            int open = Mathf.Max(1, Save.Book.wins > 0 ? 7 : Mathf.Min(6, Save.Book.bestNight));
+            int Count(int best, int won) => won > 0 ? 7 : Mathf.Min(6, best);
+            int[] open = { Mathf.Max(1, Count(Save.Book.bestNight, Save.Book.wins)), Count(Save.Book.bestWood, Save.Book.woods) };
             for (int i = 0; i < Letters.All.Length; i++)
             {
                 int k = i;
-                bool has = i < open;
-                var c = Kit.Button(p, has ? "card" : "card_off", Kit.TL, 50f + i % 4 * 407f, -240f - i / 4 * 300f, 397f, 290f, () => { if (has) Letter(k, () => Almanac(2, back)); else Sound.Play("no", 0.5f); });
+                bool has = i % 7 < open[i / 7];
+                var c = Kit.Button(p, has ? "card" : "card_off", Kit.TL, 50f + i % 7 * 232f, -240f - i / 7 * 336f, 224f, 326f, () => { if (has) Letter(k, () => Almanac(2, back), true); else Sound.Play("no", 0.5f); });
                 Kit.Icon(c.transform, has ? "i_letter" : "i_lock", Kit.TC, 0f, -42f, 112f, has ? Theme.Paper : Theme.Dim);
-                Kit.Head(c.transform, has ? Letters.All[i].from : "???", 30, Kit.TC, 0f, -176f, has ? Theme.Paper : Theme.Dim, TextAnchor.UpperCenter, 360f);
-                Kit.Label(c.transform, i == 6 ? Loc.T("After the flag") : Loc.F("Day {0}", i + 1), 24, Kit.TC, 0f, -222f, Theme.Mute, TextAnchor.UpperCenter, 340f);
+                Kit.Head(c.transform, has ? Letters.All[i].from : "???", 25, Kit.TC, 0f, -166f, has ? Theme.Paper : Theme.Dim, TextAnchor.UpperCenter, 206f);
+                Kit.Label(c.transform, i % 7 == 6 ? Loc.T("After the flag") : Loc.F("Day {0}", i % 7 + 1), 22, Kit.BC, 0f, 48f, Theme.Mute, TextAnchor.LowerCenter, 200f);
+                Kit.Label(c.transform, Land.All[i / 7].Name, 20, Kit.BC, 0f, 20f, Theme.Dim, TextAnchor.LowerCenter, 200f);
                 First(c);
             }
         }
@@ -535,10 +571,10 @@ public class Screens
             {
                 var f = Feats.All[i];
                 bool have = b.feats.Contains(f.Name);
-                var c = Kit.Box(p, have ? "card" : "card_off", Kit.TL, 50f + i % 3 * 510f, -232f - i / 3 * 86f, 500f, 80f);
+                var c = Kit.Box(p, have ? "card" : "card_off", Kit.TL, 50f + i % 3 * 510f, -226f - i / 3 * 78f, 500f, 73f);
                 Kit.Icon(c.transform, have ? "i_trophy" : "i_lock", Kit.CL, 20f, 0f, 44f, have ? Theme.Wax : Theme.Dim);
-                Kit.Head(c.transform, f.Name, 27, Kit.TL, 80f, -8f, have ? Theme.Paper : Theme.Mute, TextAnchor.UpperLeft, 400f);
-                Kit.Label(c.transform, f.Text, 21, Kit.TL, 80f, -42f, Theme.Mute, TextAnchor.UpperLeft, 404f);
+                Kit.Head(c.transform, f.Name, 27, Kit.TL, 80f, -5f, have ? Theme.Paper : Theme.Mute, TextAnchor.UpperLeft, 400f);
+                Kit.Label(c.transform, f.Text, 20, Kit.TL, 80f, -38f, Theme.Mute, TextAnchor.UpperLeft, 404f);
             }
             Done();
             return;

@@ -260,7 +260,7 @@ public class Hud
     {
         int n = main.Run.S.night, foes = main.Left;
         if (New("title", n * 10 + (int)main.Phase)) title.text = Loc.F(main.Phase == Phase.Day ? "Day {0}" : "Night {0}", n);
-        if (New("left", main.Phase == Phase.Day ? -1 : foes)) left.text = main.Phase == Phase.Day ? Loc.T("The village is quiet") : foes == 1 ? Loc.T("One Hollow left") : Loc.F("{0} Hollow left", foes);
+        if (New("left", main.Phase == Phase.Day ? -1 : foes)) left.text = main.Phase == Phase.Day ? Loc.T(Town.Land.Quiet) : foes == 1 ? Loc.T("One Hollow left") : Loc.F("{0} Hollow left", foes);
         nightFill.enabled = main.Phase == Phase.Night;
         nightFill.rectTransform.sizeDelta = new Vector2(440f * main.NightPart, 5f);
         var king = main.Horde.King;

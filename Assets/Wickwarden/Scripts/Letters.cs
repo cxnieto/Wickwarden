@@ -1,4 +1,4 @@
-/// One letter for each morning in the village. The peddler brings them.
+/// Seven letters for each place, one per morning. The peddler brings them.
 public static class Letters
 {
     public static readonly (string from, string text)[] All =
@@ -10,5 +10,12 @@ public static class Letters
         ("A page torn from a book", "...and the first warden of the first candle had a daughter, and the daughter died in the snow, and he said: let it be dark, then, if it is dark for her.\n\nHe blew it out himself. He has been walking ever since, from light to light, asking everybody to do the same."),
         ("The peddler", "He is coming tonight. I can tell because the mule left without me.\n\nWhen he falls his court will not stop. They never learned how. So climb the tower and put the red flag up. The camp is watching for it, and forty people with torches is something even they understand.\n\nEverything on the cart is still full price. I have principles."),
         ("Ines, from the gate", "We saw the flag before we saw the sun.\n\nThe children ran ahead. They are touching everything: the well, the doors, the wax on the ground. They want to know which house is yours. I told them all of them.\n\nThere are other candles, down the road. Not tonight. Tonight, sleep."),
+        ("The woodcutters", "You came. We did not think anyone would.\n\nThis candle is older than the road. Our grandmothers fed it, and theirs. When the axes stopped, so did we: one morning the trees were closer than the night before, and nobody had heard them move.\n\nWe are at the old mill. Six nights, they say you do six nights."),
+        ("The peddler", "New roof on the wagon. Do not touch the paint.\n\nThe little ones are Briars. Kick one and you have a splinter. Kick ten and you have a hedge. Fire is good. Fire is always good, but mind where you are standing: I am parked under a tree."),
+        ("Ines, from the mill", "The moths came over us at dusk, hundreds of them, very quiet, all in the same direction.\n\nThey are not after you. They never even look at people. They drink light, that is all, and there is only one light left in the wood.\n\nLook up, please. You never look up."),
+        ("Carved on a trunk", "HERE WE CUT THE TALL ONE\n\n(and under it, in a different hand, much later)\n\nHERE WE PUT IT BACK\n\n(and under that, no letters, only the marks of something that rubbed its horns against the bark for a long time)"),
+        ("The oldest woodcutter", "There was a man who knew the name of every tree. When he got old he began to lose them, one at a time, so for each name he lost he lit a candle, to remember that there had been one.\n\nHe ran out of shelves. Then he ran out of hands.\n\nIf you see him, do not run in a straight line. He does."),
+        ("The peddler", "The deer left. All of them, last night, right through the middle of my dinner.\n\nSo it is tonight. When he puts his head down, get behind something thick. He breaks fences, he breaks carts, he has never broken an oak. Then hit him while he is feeling stupid.\n\nThe flag goes on the watchtower. The ladder is fine. The ladder is mostly fine."),
+        ("Ines, from the clearing", "We heard the birds first.\n\nThe old man would not come in until he had walked around every tree. He put his hand on each one and said something. I think he was asking their names, in case somebody needs to know.\n\nBeyond the wood there is a hole in the hill, and at the bottom of it, they say, a third candle. The peddler is already complaining about the stairs."),
     };
 }

@@ -30,20 +30,25 @@ public class Town : MonoBehaviour
     ColorAdjustments grade;
     Vignette edge;
     float bellSwing, flagRise = -1f, blood;
+    readonly List<Object> made = new();
 
-    public static Town Make()
+    public static Land Land { get; private set; } = Land.All[0];
+    bool Woods => Land.Index == 1;
+
+    public static Town Make(Land land)
     {
+        Land = land;
         var t = new GameObject("Town").AddComponent<Town>();
         t.Build();
         return t;
     }
 
-    public static float Ground(float x, float z) => Village.Ground(x, z);
+    public static float Ground(float x, float z) => Land.Ground(x, z);
     public static Vector3 Stand(float x, float z) => new(x, Ground(x, z), z);
 
     void Build()
     {
-        Props = Village.Props();
+        Props = Land.Props();
         Terrain();
         Tufts();
         foreach (var p in Props) Place(p);
@@ -59,23 +64,47 @@ public class Town : MonoBehaviour
         {
             case "tree_a":
             case "tree_b":
-                if (p.Solid) Trunk(g, 0.32f, 6f);
+            case "w_pine":
+                if (p.Solid) Trunk(g, 0.36f, 7f);
                 break;
             case "lamp":
                 Trunk(g, 0.12f, 2.6f);
                 lamps.Add((Env.Lamp(g.transform, new Vector3(0f, 2.35f, 0.5f), new Color(1f, 0.66f, 0.3f), 9f, 7f), 7f, p.X * 3f + p.Z));
                 break;
+            case "w_mush":
+                Env.Solid(g);
+                if (lamps.Count < 40) lamps.Add((Env.Lamp(g.transform, new Vector3(0f, 1.1f, 0f), new Color(0.3f, 0.95f, 0.8f), 5.5f, 3.4f), 3.4f, p.X));
+                break;
+            case "w_stone":
+                Env.Solid(g);
+                lamps.Add((Env.Lamp(g.transform, new Vector3(0f, 1.6f, 0.9f), new Color(0.4f, 1f, 0.75f), 5f, 2.6f), 2.6f, p.Z));
+                break;
+            case "w_cabin":
+                Env.Solid(g);
+                lamps.Add((Env.Lamp(g.transform, new Vector3(1.1f, 1.7f, 3.2f), new Color(1f, 0.66f, 0.32f), 8f, 7f), 7f, p.X));
+                break;
+            case "w_tent":
+                Env.Solid(g);
+                lamps.Add((Env.Lamp(g.transform, new Vector3(0.3f, 0.9f, 1.2f), new Color(1f, 0.62f, 0.3f), 5f, 4f), 4f, p.Z));
+                break;
+            case "w_fern": break;
             case "stall":
+            case "w_wagon":
                 Env.Solid(g);
                 lamps.Add((Env.Lamp(g.transform, new Vector3(-1.6f, 1.9f, 1.5f), new Color(1f, 0.72f, 0.38f), 8f, 8f), 8f, 4f));
-                Peddler = Env.Make("Env/peddler", g.transform, new Vector3(0f, 0f, -0.35f)).transform;
+                Peddler = Env.Make("Env/peddler", g.transform, new Vector3(0f, p.Model == "stall" ? 0f : 0.55f, -0.35f)).transform;
                 break;
             case "gate":
                 Env.Solid(g);
                 foreach (float x in new[] { -2.6f, 2.6f }) Env.Flame(g.transform, new Vector3(x, 4.5f, 0f), 0.35f, 0.6f, 1);
                 lamps.Add((Env.Lamp(g.transform, new Vector3(0f, 4.3f, 0f), new Color(1f, 0.6f, 0.28f), 12f, 9f), 9f, p.X));
                 break;
+            case "w_arch":
+                Env.Solid(g);
+                lamps.Add((Env.Lamp(g.transform, new Vector3(0f, 3.1f, 0f), new Color(1f, 0.64f, 0.3f), 11f, 9f), 9f, p.X));
+                break;
             case "belfry":
+            case "w_bell":
                 Env.Solid(g);
                 Bell = g.transform;
                 break;
@@ -83,8 +112,9 @@ public class Town : MonoBehaviour
                 Env.Solid(g);
                 break;
             case "tower":
+            case "w_watch":
                 Env.Solid(g);
-                FlagAt = g.transform.TransformPoint(new Vector3(0f, 9.1f, 0f));
+                FlagAt = g.transform.TransformPoint(new Vector3(0f, Land.FlagTop, 0f));
                 flag = Env.Make("Env/flag", g.transform, new Vector3(0f, 4.6f, 0f)).transform;
                 flag.gameObject.SetActive(false);
                 break;
@@ -117,6 +147,15 @@ public class Town : MonoBehaviour
                 v[k] = new Vector3(x, Ground(x, z), z);
                 float wall = Mathf.InverseLerp(30f, 25f, r), path = Mathf.InverseLerp(4.6f, 2f, road) * Mathf.InverseLerp(48f, 42f, r), plaza = Mathf.InverseLerp(12.5f, 9.5f, r);
                 float ring = Mathf.InverseLerp(2.6f, 1f, Mathf.Abs(r - 13f)), farm = x < -13f && z < -22f && r > 30f ? 1f : 0f;
+                if (Woods)
+                {
+                    float wild = Mathf.PerlinNoise(x * 0.16f + 9f, z * 0.16f + 4f);
+                    path = Mathf.InverseLerp(3.6f, 1.2f, road + (wild - 0.5f) * 2f) * Mathf.InverseLerp(48f, 42f, r);
+                    wall = 0f;
+                    ring = Mathf.InverseLerp(13f, 7f, r + wild * 4f) * 0.85f;
+                    plaza = Mathf.InverseLerp(5.2f, 3.6f, r);
+                    farm = 0f;
+                }
                 float dark = 1f;
                 foreach (var p in Props)
                 {
@@ -124,13 +163,14 @@ public class Town : MonoBehaviour
                     float d = Mathf.Sqrt((p.X - x) * (p.X - x) + (p.Z - z) * (p.Z - z)) - Village.Size(p.Model) * p.Scale;
                     dark = Mathf.Min(dark, Mathf.Lerp(0.55f, 1f, d / 1.6f + 0.35f));
                 }
-                c[k] = new Color(Mathf.Max(wall * 0.62f, path, ring), Mathf.Max(plaza, Mathf.InverseLerp(2.6f, 1.2f, road) * Mathf.InverseLerp(29f, 24f, r)), farm, dark);
+                c[k] = new Color(Mathf.Max(wall * 0.62f, path, ring), Mathf.Max(plaza, Woods ? 0f : Mathf.InverseLerp(2.6f, 1.2f, road) * Mathf.InverseLerp(29f, 24f, r)), farm, dark);
                 if (i == n - 1 || j == n - 1) continue;
                 int t = (j * (n - 1) + i) * 6;
                 tri[t] = k; tri[t + 1] = k + n; tri[t + 2] = k + 1;
                 tri[t + 3] = k + 1; tri[t + 4] = k + n; tri[t + 5] = k + n + 1;
             }
         var m = new Mesh { name = "ground", vertices = v, colors = c, triangles = tri };
+        made.Add(m);
         m.RecalculateNormals();
         m.RecalculateBounds();
         var g = new GameObject("Ground", typeof(MeshFilter), typeof(MeshRenderer), typeof(MeshCollider)) { layer = Env.World };
@@ -166,6 +206,7 @@ public class Town : MonoBehaviour
             }
         }
         var m = new Mesh { name = "tufts", indexFormat = IndexFormat.UInt32 };
+        made.Add(m);
         m.SetVertices(v);
         m.SetNormals(nrm);
         m.SetUVs(0, uv);
@@ -191,6 +232,7 @@ public class Town : MonoBehaviour
         halo = Env.Lamp(transform, new Vector3(0f, 2f, 3f), new Color(1f, 0.6f, 0.3f), 9f, 3f);
         flame = Env.Flame(transform, new Vector3(0f, CandleTop, 0f), 1.7f, 2.9f);
         sky = new Material(Resources.Load<Material>("Tex/Sky"));
+        made.Add(sky);
         RenderSettings.skybox = sky;
         RenderSettings.ambientMode = AmbientMode.Flat;
         RenderSettings.fog = true;
@@ -200,6 +242,7 @@ public class Town : MonoBehaviour
         volume.transform.SetParent(transform, false);
         volume.isGlobal = true;
         var p = volume.profile = ScriptableObject.CreateInstance<VolumeProfile>();
+        made.Add(p);
         var bloom = p.Add<Bloom>(true);
         bloom.threshold.value = 1.05f;
         bloom.intensity.value = 0.85f;
@@ -216,7 +259,11 @@ public class Town : MonoBehaviour
         Look();
     }
 
-    void OnDestroy() => Options.Changed -= Look;
+    void OnDestroy()
+    {
+        Options.Changed -= Look;
+        foreach (var o in made) Destroy(o);
+    }
 
     void Look()
     {
@@ -239,7 +286,7 @@ public class Town : MonoBehaviour
         }
         foreach (var p in Props)
         {
-            if (p.Model.StartsWith("tree") && p.Solid) Field.Height[Field.Cell(p.X, p.Z)] = Field.TooHigh;
+            if ((p.Model.StartsWith("tree") || p.Model == "w_pine") && p.Solid) Field.Height[Field.Cell(p.X, p.Z)] = Field.TooHigh;
             if (p.Model == "lamp") Field.Height[Field.Cell(p.X, p.Z)] = Ground(p.X, p.Z);
         }
         for (int i = 0; i < Field.Height.Length; i++)
@@ -271,18 +318,25 @@ public class Town : MonoBehaviour
         float n = Mathf.SmoothStep(0f, 1f, Night), bright = Mathf.Lerp(0.6f, 1.5f, Options.Bright);
 
         var low = Color.Lerp(new Color(0.80f, 0.66f, 0.48f), Color.Lerp(new Color(0.105f, 0.125f, 0.215f), new Color(0.24f, 0.07f, 0.09f), blood), n);
+        var top = Color.Lerp(new Color(0.42f, 0.55f, 0.66f), Color.Lerp(new Color(0.035f, 0.045f, 0.10f), new Color(0.09f, 0.02f, 0.05f), blood), n);
+        if (Woods)
+        {
+            low = Color.Lerp(new Color(0.66f, 0.72f, 0.55f), Color.Lerp(new Color(0.075f, 0.15f, 0.155f), new Color(0.05f, 0.22f, 0.15f), blood), n);
+            top = Color.Lerp(new Color(0.46f, 0.60f, 0.58f), Color.Lerp(new Color(0.02f, 0.05f, 0.075f), new Color(0.01f, 0.09f, 0.07f), blood), n);
+        }
         sky.SetColor("_Low", low);
-        sky.SetColor("_Top", Color.Lerp(new Color(0.42f, 0.55f, 0.66f), Color.Lerp(new Color(0.035f, 0.045f, 0.10f), new Color(0.09f, 0.02f, 0.05f), blood), n));
+        sky.SetColor("_Top", top);
         sky.SetFloat("_Night", n);
-        sky.SetFloat("_Blood", blood);
+        sky.SetFloat("_Blood", Woods ? 0f : blood);
         RenderSettings.fogColor = low;
         RenderSettings.fogStartDistance = Mathf.Lerp(22f, 9f, n);
-        RenderSettings.fogEndDistance = Mathf.Lerp(90f, 52f, n);
+        RenderSettings.fogEndDistance = Mathf.Lerp(Woods ? 66f : 90f, Woods ? 44f : 52f, n);
         var amb = Color.Lerp(new Color(0.60f, 0.56f, 0.52f), Color.Lerp(new Color(0.155f, 0.175f, 0.29f), new Color(0.25f, 0.12f, 0.17f), blood), n) * bright;
+        if (Woods) amb = Color.Lerp(new Color(0.52f, 0.58f, 0.46f), Color.Lerp(new Color(0.12f, 0.205f, 0.235f), new Color(0.10f, 0.25f, 0.20f), blood), n) * bright;
         RenderSettings.ambientLight = amb;
         Shader.SetGlobalVector(Ambient, amb);
 
-        moon.color = Color.Lerp(new Color(1f, 0.80f, 0.55f), Color.Lerp(new Color(0.48f, 0.60f, 0.95f), new Color(1f, 0.35f, 0.3f), blood), n);
+        moon.color = Color.Lerp(new Color(1f, 0.80f, 0.55f), Color.Lerp(new Color(0.48f, 0.60f, 0.95f), Woods ? new Color(0.45f, 1f, 0.75f) : new Color(1f, 0.35f, 0.3f), blood), n);
         moon.intensity = Mathf.Lerp(1.25f, 0.62f, n) * bright;
         var toMoon = new Vector3(0.45f, 0.62f, 0.66f);
         moon.transform.rotation = Quaternion.Slerp(Quaternion.Euler(28f, -52f, 0f), Quaternion.LookRotation(-toMoon), n);
@@ -299,6 +353,12 @@ public class Town : MonoBehaviour
         Shader.SetGlobalVector(Candle, new Vector4(0f, CandleTop + 1f, 0f, life));
         foreach (var (light, power, seed) in lamps) light.intensity = power * Mathf.Lerp(0.12f, 1f, n) * (0.88f + 0.16f * Mathf.PerlinNoise(t * 4f, seed));
 
+        if (Woods && n > 0.4f && Random.value < dt * 26f)
+        {
+            float a = Random.value * 6.283f, r = Random.Range(8f, 34f);
+            var at = Stand(Mathf.Sin(a) * r, Mathf.Cos(a) * r) + Vector3.up * Random.Range(0.4f, 2.6f);
+            Fx.Smoke(at, 1, new Color(0.85f, 1f, 0.45f), 0.13f, 4.5f, 0.35f, 1f);
+        }
         if (Peddler) Peddler.localScale = new Vector3(1f, 1f + 0.012f * Mathf.Sin(t * 1.8f), 1f);
         if (bellSwing > 0f)
         {
@@ -308,7 +368,7 @@ public class Town : MonoBehaviour
         if (flagRise is >= 0f and < 1f)
         {
             flagRise = Mathf.MoveTowards(flagRise, 1f, dt / 4f);
-            flag.localPosition = new Vector3(0f, Mathf.Lerp(4.6f, 9.1f, Mathf.SmoothStep(0f, 1f, flagRise)), 0f);
+            flag.localPosition = new Vector3(0f, Mathf.Lerp(4.6f, Land.FlagTop, Mathf.SmoothStep(0f, 1f, flagRise)), 0f);
         }
     }
 
