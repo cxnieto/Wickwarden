@@ -9,9 +9,10 @@ Made in Unity 6, with models built and rigged in Blender. It renders at low reso
 ## What is in it
 
 - The village: six nights, seven kinds of Hollow and the Gloom King at the end. Beat him, climb the tower and raise the flag, or keep going for as long as you last.
+- The Old Wood, which opens once the village is safe: a woodcutters' camp with its own nights, Briars that come in packs, moths that fly over your walls, and the Antlered One.
 - Nine weapons with three upgrades each, bombs and four traps.
 - Forty skills to pick from as you level up, and 24 relics to find.
-- Five wardens with their own start, 24 achievements and a book that fills in as you meet things.
+- Five wardens with their own start, 27 achievements and a book that fills in as you meet things.
 - You can climb anything you can see the top of. So can they.
 - English and Spanish, keyboard and gamepad, and options for text contrast, field of view, shake and sprint.
 
@@ -21,6 +22,10 @@ Made in Unity 6, with models built and rigged in Blender. It renders at low reso
 | ![The peddler](Docs/shop.jpg) | ![Level up](Docs/level-up.jpg) |
 
 ![The Gloom King](Docs/gloom-king.jpg)
+
+| | |
+|---|---|
+| ![The Old Wood by day](Docs/old-wood.jpg) | ![The Antlered One](Docs/antlered-one.jpg) |
 
 ## Controls
 
@@ -45,4 +50,4 @@ The rules live in `Scripts/Core`, with no Unity types in them, and have their ow
 
 ## Next
 
-Forest, mines, cemetery and cathedral, with their own Hollow and bosses.
+Mines, cemetery and cathedral, with their own Hollow and bosses.
