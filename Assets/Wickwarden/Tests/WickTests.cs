@@ -185,23 +185,124 @@ public class WickTests
     }
 
     [Test]
-    public void TheWoodIsOpenAndTidy()
+    public void EveryPlaceIsOpenAndTidy()
     {
-        var land = Land.Of(1);
-        var p = land.Props();
-        Assert.Greater(p.Count(q => q.Model == "w_pine" && q.Solid), 60);
-        foreach (string one in new[] { "w_wagon", "w_bell", "w_watch", "candle" }) Assert.AreEqual(1, p.Count(q => q.Model == one), one);
-        var solid = p.Where(q => q.Solid && q.Model != "candle" && q.Model != "w_arch").ToList();
-        foreach (var g in Village.Gates)
-            for (float t = 0.12f; t <= 1f; t += 0.03f)
-                Assert.IsTrue(solid.All(q => Math.Pow(q.X - g.x * t, 2) + Math.Pow(q.Z - g.z * t, 2) > Math.Pow(Village.Size(q.Model) * 0.8, 2)), "path blocked at " + g + t);
-        for (int i = 0; i < solid.Count; i++)
-            for (int j = i + 1; j < solid.Count; j++)
+        foreach (var land in Land.All)
+        {
+            var p = land.Props();
+            Assert.AreEqual(1, p.Count(q => q.Model == "candle"), land.Name);
+            Assert.AreEqual(1, p.Count(q => Math.Abs(q.X - land.StallX) + Math.Abs(q.Z - land.StallZ) < 1f), land.Name + " stall");
+            Assert.AreEqual(1, p.Count(q => Math.Abs(q.X - land.BellX) + Math.Abs(q.Z - land.BellZ) < 1f), land.Name + " bell");
+            if (land.Index == 0) continue;
+            string[] doors = { "w_arch", "m_gate", "g_gate", "c_gate" };
+            var solid = p.Where(q => q.Solid && q.Model != "candle" && !doors.Contains(q.Model)).ToList();
+            foreach (var g in Village.Gates)
+                for (float t = 0.12f; t <= 1f; t += 0.03f)
+                    foreach (var q in solid)
+                        Assert.IsTrue(Math.Pow(q.X - g.x * t, 2) + Math.Pow(q.Z - g.z * t, 2) > Math.Pow(Village.Size(q.Model) * 0.8, 2), land.Name + ": " + q.Model + " blocks the way at " + g + t);
+            for (int i = 0; i < solid.Count; i++)
+                for (int j = i + 1; j < solid.Count; j++)
+                {
+                    if (solid[i].Model == solid[j].Model && solid[i].Model is "c_wall" or "g_fence" or "c_pew") continue;
+                    double d = Math.Sqrt(Math.Pow(solid[i].X - solid[j].X, 2) + Math.Pow(solid[i].Z - solid[j].Z, 2));
+                    Assert.Greater(d, (Village.Size(solid[i].Model) + Village.Size(solid[j].Model)) * 0.6, land.Name + ": " + solid[i].Model + " on " + solid[j].Model + $" at {solid[i].X:0},{solid[i].Z:0}");
+                }
+            for (int c = 0; c < Field.N * Field.N; c++) if (Field.X(c) * Field.X(c) + Field.Z(c) * Field.Z(c) < 45f * 45f) Assert.Less(Math.Abs(land.Ground(Field.X(c), Field.Z(c)) - land.Ground(Field.X(c) + 1f, Field.Z(c))), 1.05f, land.Name + ": a step in the ground at " + Field.X(c) + "," + Field.Z(c));
+            foreach (var g in Village.Gates) Assert.IsTrue(Village.CanBuild(p, new List<Placed>(), g.x * 0.42f, g.z * 0.42f), land.Name + ": no room for a trap on the way in");
+        }
+    }
+
+    [Test]
+    public void TheMineRoofLeavesRoom()
+    {
+        for (float x = -46f; x <= 46f; x += 1f)
+            for (float z = -46f; z <= 46f; z += 1f)
             {
-                double d = Math.Sqrt(Math.Pow(solid[i].X - solid[j].X, 2) + Math.Pow(solid[i].Z - solid[j].Z, 2));
-                Assert.Greater(d, (Village.Size(solid[i].Model) + Village.Size(solid[j].Model)) * 0.6, solid[i].Model + " on " + solid[j].Model);
+                float r = (float)Math.Sqrt(x * x + z * z);
+                if (r < 43f) Assert.Greater(Mine.Roof(x, z) - Mine.Ground(x, z), r < 20f ? 11.5f : 3.6f, "low roof at " + x + "," + z);
             }
-        for (int c = 0; c < Field.N * Field.N; c++) if (Field.X(c) * Field.X(c) + Field.Z(c) * Field.Z(c) < 46f * 46f) Assert.Less(Math.Abs(land.Ground(Field.X(c), Field.Z(c)) - land.Ground(Field.X(c) + 1f, Field.Z(c))), 1.05f, "a step in the ground at " + Field.X(c) + "," + Field.Z(c));
+        Assert.Less(Mine.Roof(52f, 0f), Mine.Ground(52f, 0f));
+        Assert.Greater(Mine.Roof(0f, 0f), 40f);
+    }
+
+    [Test]
+    public void PlacesOpenOneAfterAnother()
+    {
+        var b = new Book();
+        for (int i = 0; i < Land.All.Length; i++)
+        {
+            Assert.IsTrue(Land.All[i].Open(b), Land.All[i].Name);
+            if (i + 1 < Land.All.Length) Assert.IsFalse(Land.All[i + 1].Open(b));
+            b.Win(i);
+            b.Reach(i, i + 3);
+            Assert.AreEqual(1, b.Won(i));
+            Assert.AreEqual(i + 3, b.Best(i));
+            Assert.AreEqual(i, Content.Foes[Content.FoeIndex(Land.All[i].Boss)].Land);
+            foreach (string k in Land.All[i].Court) Assert.GreaterOrEqual(Content.FoeIndex(k), 0);
+            b.Down(Land.All[i].Boss);
+        }
+        Assert.AreEqual(5, b.Bosses);
+        Assert.AreEqual(14, Content.Foes.Count(f => !f.Boss));
+        Assert.AreEqual(40, Feats.All.Length);
+    }
+
+    [Test]
+    public void TheNightOfTheDayIsTheSameForEveryone()
+    {
+        var twists = new HashSet<int>();
+        var lands = new HashSet<int>();
+        var heroes = new HashSet<string>();
+        for (int day = 20260101; day < 20260101 + 120; day++)
+        {
+            var a = Run.Daily(day);
+            var b = Run.Daily(day);
+            Assert.AreEqual((a.hero, a.map, a.twist, a.night, a.relics[0], a.relics[1]), (b.hero, b.map, b.twist, b.night, b.relics[0], b.relics[1]));
+            var plan = Nights.Plan(a);
+            Assert.IsTrue(plan.SequenceEqual(Nights.Plan(b)));
+            Assert.IsFalse(plan.Any(s => Content.Foes[s.Foe].Boss));
+            Assert.AreEqual(a.arms.Count, a.arms.Select(q => q.key).Distinct().Count());
+            twists.Add(a.twist); lands.Add(a.map); heroes.Add(a.hero);
+        }
+        Assert.AreEqual(Mode.Twists.Length - 1, twists.Count);
+        Assert.AreEqual(5, lands.Count);
+        Assert.AreEqual(5, heroes.Count);
+    }
+
+    [Test]
+    public void BossesComeOneByOneAndTheHordeNeverEnds()
+    {
+        var s = Run.Fresh("hunter", 9, 3, Mode.Bosses);
+        for (int i = 0; i < 5; i++)
+        {
+            s.map = s.stage = i;
+            var p = Nights.Plan(s);
+            Assert.AreEqual(1, p.Count(q => Content.Foes[q.Foe].Boss));
+            Assert.AreEqual(Land.All[i].Boss, Content.Foes[p[0].Foe].Key);
+            Assert.IsTrue(Nights.HasBoss(s));
+        }
+        var r = new Run(Run.Fresh("warden", 4, 2, Mode.Endless));
+        int relics = 0;
+        for (int h = 1; h <= 12; h++)
+        {
+            var p = Nights.Plan(r.S);
+            Assert.AreEqual(h % 5 == 0 ? 1 : 0, p.Count(q => Content.Foes[q.Foe].Boss), "hour " + h);
+            Assert.Greater(p.Count, 20);
+            if (r.Hour()) relics++;
+        }
+        Assert.AreEqual(6, relics);
+        Assert.AreEqual(13, r.S.night);
+    }
+
+    [Test]
+    public void MovingOnGivesTheTrapsBack()
+    {
+        var r = new Run(Run.Fresh("warden", 4, 0, Mode.Bosses));
+        r.S.wax = 500;
+        Assert.IsTrue(r.Place(Content.Traps[0], 9f, 9f, 0f));
+        r.S.candle = 5f;
+        r.Travel(2);
+        Assert.AreEqual((500, 0, 2), (r.S.wax, r.S.traps.Count, r.S.map));
+        Assert.AreEqual(r.MaxCandle, r.S.candle);
     }
 
     static Field Town()

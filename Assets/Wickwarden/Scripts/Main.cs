@@ -22,7 +22,8 @@ public class Main : MonoBehaviour
     public Color PointColor { get; private set; }
     public int Left => plan.Count - spawned + Horde.All.Count;
     public float NightPart => plan.Count == 0 ? 0f : Left / (float)plan.Count;
-    public bool Endless => Run.S.night > Nights.Final || Run.S.flagged;
+    public int Mode => Run.S.mode;
+    public int DailyScore { get; private set; }
     float Pace { get; set; } = 1f;
     public NightLog Log { get; private set; } = new();
 
@@ -75,6 +76,7 @@ public class Main : MonoBehaviour
         Time.timeScale = 1f;
         AudioListener.pause = false;
         Phase = Phase.Title;
+        Save.Slot = 0;
         ending = false;
         Clean();
         Hud.Show(false);
@@ -99,6 +101,7 @@ public class Main : MonoBehaviour
         Town.gameObject.SetActive(false);
         Destroy(Town.gameObject);
         Town = global::Town.Make(land);
+        Town.Flame = 1f;
     }
 
     void Clean()
@@ -120,13 +123,31 @@ public class Main : MonoBehaviour
         Cursor.visible = on;
     }
 
-    public void NewRun(string hero, int map)
+    static int Today => System.DateTime.Now.Year * 10000 + System.DateTime.Now.Month * 100 + System.DateTime.Now.Day;
+    public static RunState TodaysNight => Run.Daily(Today);
+
+    public void NewRun(string hero, int map, int mode)
     {
-        Save.Run = Run.Fresh(hero, (int)(System.DateTime.UtcNow.Ticks % 100000) + 1, map);
+        Save.Slot = mode;
+        Save.Run = Run.Fresh(hero, (int)(System.DateTime.UtcNow.Ticks % 100000) + 1, map, mode);
         Save.Book.runs++;
         Resume();
-        if (Run.S.night == 1) Screens.Letter(0);
+        if (mode == Wick.Core.Mode.Story) Screens.Letter(0);
+        else if (Run.S.relicsOwed > 0) Gifts();
     }
+
+    public void NewDaily()
+    {
+        Save.Slot = Wick.Core.Mode.Daily;
+        Save.Run = TodaysNight;
+        Save.Book.runs++;
+        if (Save.Book.dailyDay != Today) { Save.Book.dailyDay = Today; Save.Book.dailyBest = 0; }
+        Resume();
+    }
+
+    public void Continue(int mode) { Save.Slot = mode; Resume(); }
+
+    void Gifts() { Freeze(); Screens.Gift(() => { if (Run.S.relicsOwed > 0) Gifts(); else { Screens.Close(); Unpause(); } }); }
 
     public void Resume()
     {
@@ -134,6 +155,7 @@ public class Main : MonoBehaviour
         Visit(Save.Run.map);
         Run = new Run(Save.Run);
         Warden.Run = Run;
+        Town.Fog = Run.S.twist == Wick.Core.Mode.Fog;
         Yard.Sync();
         Hud.Bind();
         Hud.Show(true);
@@ -150,10 +172,12 @@ public class Main : MonoBehaviour
         ending = false;
         Town.NightGoal = 0f;
         Town.Blood = 0f;
-        Sound.Song("day");
+        Sound.Song("day" + global::Town.Land.Tune);
         Warden.Active = true;
         if (move) Warden.Put(Town.Stand(0f, -13f), 25f);
-        Hud.Say(Loc.F("Day {0}", Run.S.night), 2.6f, Run.S.night == Nights.Final ? global::Town.Land.Warning : "Visit the peddler, then ring the bell");
+        string title = Mode switch { Wick.Core.Mode.Endless => Loc.F("Hour {0}", Run.S.night), Wick.Core.Mode.Daily => Loc.T("Night of the Day"), Wick.Core.Mode.Bosses => Loc.F("Boss {0} of {1}", Run.S.stage + 1, Land.All.Length), _ => Loc.F("Day {0}", Run.S.night) };
+        var twist = Wick.Core.Mode.Twists[Run.S.twist];
+        Hud.Say(title, 3.2f, Mode == Wick.Core.Mode.Daily ? Loc.T(twist.name) + ". " + Loc.T(twist.text) : Mode == Wick.Core.Mode.Bosses || Mode == 0 && Run.S.night == Nights.Final ? global::Town.Land.Warning : "Visit the peddler, then ring the bell");
         coachAt = Time.time + 3f;
     }
 
@@ -166,7 +190,7 @@ public class Main : MonoBehaviour
         Save.Run = Run.S;
         Save.Write();
         int n = Run.S.night;
-        plan = Nights.Plan(n, (uint)Run.S.seed, global::Town.Land);
+        plan = Nights.Plan(Run.S);
         spawned = 0;
         clock = 0f;
         idle = 0f;
@@ -175,17 +199,23 @@ public class Main : MonoBehaviour
         Horde.Begin(n);
         Town.Ring();
         Town.NightGoal = 1f;
-        bool king = Nights.HasBoss(n);
+        bool king = Nights.HasBoss(Run.S);
         Town.Blood = king ? 1f : 0f;
         Sound.Play("tollnight", 0.9f, 1f, 0f);
-        if (king) Sound.Song("boss"); else Sound.Song("night_low", "night_high");
+        Tune(king);
         var fresh = Nights.New(n, global::Town.Land);
-        string below = king ? global::Town.Land.Rises : null;
-        if (!king && fresh.Count > 0 && n > 1) below = Loc.F("New tonight: {0}", string.Join(", ", fresh.ConvertAll(f => Loc.T(f.Name))));
-        Hud.Say(Loc.F("Night {0}", n), 3.4f, below ?? "Keep the candle lit");
-        if (global::Town.Land.Index == 1) Save.Book.bestWood = Mathf.Max(Save.Book.bestWood, n);
-        else Save.Book.bestNight = Mathf.Max(Save.Book.bestNight, n);
+        string below = king && Mode != Wick.Core.Mode.Endless ? global::Town.Land.Rises : null;
+        if (!king && Mode == 0 && fresh.Count > 0 && n > 1) below = Loc.F("New tonight: {0}", string.Join(", ", fresh.ConvertAll(f => Loc.T(f.Name))));
+        Hud.Say(Mode == Wick.Core.Mode.Endless ? Loc.F("Hour {0}", n) : Mode == 0 ? Loc.F("Night {0}", n) : Loc.T(global::Town.Land.Name), 3.4f, below ?? "Keep the candle lit");
+        if (Mode == 0) Save.Book.Reach(global::Town.Land.Index, n);
         Earned();
+    }
+
+    void Tune(bool king)
+    {
+        string t = global::Town.Land.Tune;
+        if (king) Sound.Song(global::Town.Land.Index == Land.All.Length - 1 ? "last" : "boss");
+        else Sound.Song(t == "" ? "night_low" : "low" + t, t == "" ? "night_high" : "high" + t);
     }
 
     public void Pause()
@@ -238,6 +268,7 @@ public class Main : MonoBehaviour
         if (Controls.Sheet) { Freeze(); Screens.Sheet(null); return; }
 
         float dt = Mathf.Min(Time.deltaTime, 0.05f);
+        if (dt <= 0f) return;
         if (Warden.Active) Warden.Tick(dt);
         Arms.Tick(dt, Warden.Active && Yard.Building == null);
         Shots.Tick(dt);
@@ -253,7 +284,8 @@ public class Main : MonoBehaviour
     void Stroll()
     {
         view += Time.deltaTime * 0.035f;
-        float r = 15f + 3f * Mathf.Sin(view * 1.7f);
+        // the tower stands in the way of this walk
+        float r = Mathf.Lerp(8.5f, (global::Town.Land.Index == 4 ? 9.5f : 15f) + (global::Town.Land.Index == 4 ? 1f : 3f) * Mathf.Sin(view * 1.7f), Mathf.InverseLerp(12f, 38f, Mathf.Abs(Mathf.DeltaAngle(view * Mathf.Rad2Deg, 315f))));
         var at = new Vector3(Mathf.Sin(view) * r, 0f, Mathf.Cos(view) * r);
         at.y = Town.Ground(at.x, at.z) + 5.6f + 0.8f * Mathf.Sin(view * 2.3f);
         var side = Vector3.Cross(Vector3.up, at.normalized);
@@ -302,17 +334,85 @@ public class Main : MonoBehaviour
 
         candleAlarm -= dt;
         Pointing = null;
+        if (Mode == Wick.Core.Mode.Endless && !ending)
+        {
+            var p = Warden.transform.position;
+            bool stall = Near(p, global::Town.Land.StallX, global::Town.Land.StallZ, 4.4f);
+            Hud.Prompt(stall ? Loc.F("{0} trade with the peddler", Controls.Name("E")) : null);
+            if (stall && Controls.Use) { Freeze(); Screens.Shop(0); return; }
+            if (spawned >= plan.Count && Horde.All.Count < 8) { NextHour(); return; }
+        }
         if (flagging) Flag(dt);
         else if (candleAlarm > 0f) { Pointing = alarmAt; PointColor = red; }
         else if (Left is > 0 and <= 5 && Horde.All.Count > 0) { Pointing = Horde.All[0].Pos; PointColor = gold; }
-        if (!flagging && Left == 0 && Warden.Active && !ending) StartCoroutine(Dawn());
+        if (!flagging && Left == 0 && Warden.Active && !ending) StartCoroutine(Mode == Wick.Core.Mode.Daily ? DailyWon() : Dawn());
+    }
+
+    /// The horde does not stop: the next hour is planned while the last few are still walking.
+    void NextHour()
+    {
+        Marks();
+        int done = Run.S.night;
+        Save.Book.hours = Mathf.Max(Save.Book.hours, done);
+        bool gift = Run.Hour();
+        int n = Run.S.night;
+        Save.Run = Run.S;
+        Save.Write();
+        plan = Nights.Plan(Run.S);
+        spawned = 0;
+        clock = -3f;
+        idle = 0f;
+        Log = new NightLog();
+        Horde.Begin(n);
+        bool king = Nights.HasBoss(Run.S);
+        Town.Blood = king ? 1f : 0f;
+        Tune(king);
+        Sound.Play("tollnight", 0.7f, 1.15f, 0f);
+        Hud.Say(Loc.F("Hour {0}", n), 3f, king ? "Someone big is coming" : "They never stopped");
+        Earned();
+        if (gift) Gifts();
+    }
+
+    IEnumerator DailyWon()
+    {
+        ending = true;
+        Hud.Prompt(null);
+        Hud.Say("Dawn", 3f, "They melt with the light");
+        Town.NightGoal = 0f;
+        Sound.Song("win");
+        Sound.Play("victory", 1f, 1f, 0f);
+        for (float t = 0f; t < 3f; t += Time.deltaTime) { Yard.Drops(Mathf.Min(Time.deltaTime, 0.05f), true); Horde.Tick(Mathf.Min(Time.deltaTime, 0.05f)); yield return null; }
+        var b = Save.Book;
+        if (b.dailyWon != Run.S.seed) { b.dailyWon = Run.S.seed; b.dailyWins++; }
+        Marks();
+        Score(true);
+        Save.Run = new RunState();
+        Save.Write();
+        Phase = Phase.Over;
+        Freeze();
+        Hud.Show(false);
+        Screens.DailyOver(true);
+    }
+
+    void Score(bool won)
+    {
+        DailyScore = Run.Score(Log.kills, Log.heads, won);
+        if (Save.Book.dailyDay == Run.S.seed) Save.Book.dailyBest = Mathf.Max(Save.Book.dailyBest, DailyScore);
     }
 
     void Enter(Foe f, int gate, bool elite)
     {
         var (x, z) = Village.Gates[gate];
-        float a = Random.Range(-0.5f, 0.5f), c = Mathf.Cos(a), s = Mathf.Sin(a);
-        var at = Town.Stand(x * c - z * s, x * s + z * c);
+        var at = Town.Stand(x, z);
+        for (int i = 0; i < 12; i++)
+        {
+            // never inside a tree
+            float a = Random.Range(-0.5f, 0.5f), c = Mathf.Cos(a), s = Mathf.Sin(a);
+            var p = Town.Stand(x * c - z * s, x * s + z * c);
+            if (Town.Field.At(p.x, p.z) > p.y + 1f) continue;
+            at = p;
+            break;
+        }
         Horde.Spawn(f, at, elite);
         if (!Save.Book.seenFoes.Contains(f.Key)) Save.Book.seenFoes.Add(f.Key);
         if (!f.Boss) return;
@@ -358,8 +458,7 @@ public class Main : MonoBehaviour
         if (h.LastCause == Hollow.Cause.Fire) book.burns++;
         if (h.LastCause == Hollow.Cause.Blast) book.blasts++;
         if (h.Elite) book.elites++;
-        if (h.Foe.Key == "briar") book.briars++;
-        if (h.Foe.Key == "moth") book.moths++;
+        book.Down(h.Foe.Key);
         int drop = Mathf.CeilToInt(h.Foe.Wax * (h.Elite ? 4f : 1f) * Run.Sheet.Scale(Stat.Wax) * 0.4f);
         if (drop > 0 && (h.Elite || h.Foe.Boss || Random.value < 0.6f)) Yard.Leave(0, h.Pos, h.Foe.Boss ? drop : Mathf.CeilToInt(drop * 1.6f));
         if (h.Elite || Run.Roll(0.045f + Run.Sheet[Stat.AmmoDrop])) Yard.Leave(1, h.Pos, 1);
@@ -404,12 +503,18 @@ public class Main : MonoBehaviour
 
     void KingDown()
     {
-        if (global::Town.Land.Index == 1) Save.Book.stags++; else Save.Book.kings++;
         Time.timeScale = 0.35f;
         StartCoroutine(Slow());
         Sound.Play("king", 1f, 0.7f);
         Warden.Kick(0f, 1f);
-        if (Run.S.night != Nights.Final) return;
+        if (Mode == Wick.Core.Mode.Bosses)
+        {
+            plan = plan.GetRange(0, spawned);
+            Hud.Say(global::Town.Land.Falls, 4f, "The rest go with him");
+            StartCoroutine(Later(0.4f, () => { foreach (var o in Horde.All.ToArray()) o.Kill(false, Hollow.Cause.End); }));
+            return;
+        }
+        if (Mode != 0 || Run.S.night != Nights.Final) return;
         flagging = true;
         flagHold = 0f;
         Town.RaiseFlag();
@@ -444,20 +549,20 @@ public class Main : MonoBehaviour
         flagging = false;
         ending = true;
         Hud.Prompt(null);
-        foreach (var h in Horde.All.ToArray()) h.Kill(false, Hollow.Cause.Trap);
+        foreach (var h in Horde.All.ToArray()) h.Kill(false, Hollow.Cause.End);
         Horde.Tick(0.01f);
         Shots.Clear();
         Town.NightGoal = 0f;
         Town.Blood = 0f;
         Sound.Song("win");
-        Sound.Play("win", 1f, 1f, 0f);
+        Sound.Play("victory", 1f, 1f, 0f);
         Hud.Say("Morning", 5f, global::Town.Land.Still);
         var b = Save.Book;
-        if (global::Town.Land.Index == 1) b.woods++; else b.wins++;
+        b.Win(global::Town.Land.Index);
         if (global::Town.Land.Index == 0 && !b.wonWith.Contains(Run.Hero.Key)) b.wonWith.Add(Run.Hero.Key);
         if (b.bestTime <= 0f || Run.S.time < b.bestTime) b.bestTime = Run.S.time;
         Run.S.flagged = true;
-        Night();
+        Marks();
         Run.Dawn();
         Save.Run = Run.S;
         Save.Write();
@@ -473,14 +578,30 @@ public class Main : MonoBehaviour
         Hud.Say("Dawn", 3f, "They melt with the light");
         Town.NightGoal = 0f;
         Town.Blood = 0f;
-        Sound.Song("day");
+        Sound.Song("day" + global::Town.Land.Tune);
         Sound.Play("dawn", 0.9f, 1f, 0f);
         Yard.Drops(0.02f);
         for (float t = 0f; t < 2.6f; t += Time.deltaTime) { Yard.Drops(Mathf.Min(Time.deltaTime, 0.05f), true); Horde.Tick(Mathf.Min(Time.deltaTime, 0.05f)); yield return null; }
         while (Run.S.points > 0) yield return null;
-        Night();
+        Marks();
         int night = Run.S.night;
         Run.Dawn();
+        if (Mode == Wick.Core.Mode.Bosses && ++Run.S.stage >= Land.All.Length)
+        {
+            var b = Save.Book;
+            b.duels++;
+            if (b.duelTime <= 0f || Run.S.time < b.duelTime) b.duelTime = Run.S.time;
+            Earned();
+            Save.Run = new RunState();
+            Save.Write();
+            Phase = Phase.Over;
+            Freeze();
+            Hud.Show(false);
+            Sound.Song("win");
+            Screens.DuelsWon();
+            yield break;
+        }
+        if (Mode == Wick.Core.Mode.Bosses) Run.Travel(Run.S.stage);
         Save.Run = Run.S;
         Save.Write();
         Shots.Clear();
@@ -489,7 +610,7 @@ public class Main : MonoBehaviour
     }
 
     /// Marks for the book that belong to one whole night.
-    void Night()
+    void Marks()
     {
         var b = Save.Book;
         if (Run.S.night >= 3)
@@ -499,8 +620,7 @@ public class Main : MonoBehaviour
             b.meleeOnly |= Arms.OnlyMelee;
         }
         b.bestKills = Mathf.Max(b.bestKills, Run.S.kills);
-        if (global::Town.Land.Index == 1) b.bestWood = Mathf.Max(b.bestWood, Run.S.night + 1);
-        else b.bestNight = Mathf.Max(b.bestNight, Run.S.night + 1);
+        if (Mode == 0) b.Reach(global::Town.Land.Index, Run.S.night + 1);
         b.time += Log.time;
         Earned();
     }
@@ -520,6 +640,7 @@ public class Main : MonoBehaviour
         Warden.Active = false;
         Save.Book.bestKills = Mathf.Max(Save.Book.bestKills, Run.S.kills);
         Save.Book.time += Log.time;
+        if (Mode == Wick.Core.Mode.Daily) Score(false);
         Save.Run = new RunState();
         Save.Write();
         Sound.Play("fall", 1f, 1f, 0f);
@@ -547,7 +668,7 @@ public class Main : MonoBehaviour
         }
         Hud.Show(false);
         Free(true);
-        Screens.Over(candle);
+        if (Mode == Wick.Core.Mode.Daily) Screens.DailyOver(false); else Screens.Over(candle);
     }
 
     /// The language changed: labels are written once, so the interface is built again.
@@ -572,7 +693,7 @@ public class Main : MonoBehaviour
         var s = Run.S;
         switch (lesson)
         {
-            case 0: Hud.Hint(Controls.Name("WASD"), "Walk to the peddler under the striped roof"); if (Near(Warden.transform.position, global::Town.Land.StallX, global::Town.Land.StallZ, 5f)) lesson++; break;
+            case 0: Hud.Hint(Controls.Name("WASD"), "Walk to the peddler, where the light is"); if (Near(Warden.transform.position, global::Town.Land.StallX, global::Town.Land.StallZ, 5f)) lesson++; break;
             case 1: Hud.Hint(Controls.Name("E"), "Buy a trap or some bombs. Wax is all the money there is"); if (s.traps.Count > 0 || s.bombs > 2 || s.arms.Count > 2 || s.wax < 60 || Phase == Phase.Night) lesson++; break;
             case 2: Hud.Hint(Controls.Name("SPACE"), "Jump against a wall or a roof to climb it"); if (Warden.Climbing || Phase == Phase.Night) lesson++; break;
             case 3: Hud.Hint(Controls.Name("E"), "Ring the bell under the small roof when you are ready"); if (Phase == Phase.Night) { lesson++; coachAt = Time.time; } break;
@@ -585,8 +706,12 @@ public class Main : MonoBehaviour
 #if UNITY_EDITOR
     // ---- shortcuts for testing in the editor -------------------------------------------------------------
 
+    public void TestMode(int mode, int map) => NewRun("warden", map, mode);
+    public void TestTwist(int twist) { Run.S.twist = twist; Town.Fog = twist == Wick.Core.Mode.Fog; }
+
     public void TestNight(int night, int wax, int map = 0)
     {
+        Save.Slot = 0;
         Save.Run = Run.Fresh("warden", 7, map);
         Save.Run.night = night;
         Save.Run.wax = wax;
@@ -616,7 +741,7 @@ public class Main : MonoBehaviour
         Controls.Auto = h != null;
         if (h == null) return;
         var d = h.Rig.Head.transform.TransformPoint(h.Rig.Head.center) - cam;
-        Warden.Look(Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, -Mathf.Asin(d.normalized.y) * Mathf.Rad2Deg);
+        Warden.Look(Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, -Mathf.Asin(Mathf.Clamp(d.normalized.y, -1f, 1f)) * Mathf.Rad2Deg);
         int best = 0;
         for (int i = 0; i < Run.S.arms.Count; i++) { var w = Run.Weapon(Run.S.arms[i].key); if (!w.Melee && (Run.S.arms[i].mag > 0 || Run.S.arms[i].reserve > 0) && w.Range >= Mathf.Min(d.magnitude, 40f)) best = i; }
         Arms.Switch(best);
@@ -645,7 +770,12 @@ public class Main : MonoBehaviour
             case 15: Screens.Won(); break;
             case 16: Screens.Credits(Screens.Title); break;
             case 17: Screens.Heroes(Screens.Title); break;
-            case 19: Screens.Lands(Screens.Title); break;
+            case 19: Screens.Lands(Screens.Title, 0); break;
+            case 20: Screens.Modes(Screens.Title); break;
+            case 21: Screens.Daily(Screens.Title); break;
+            case 22: Screens.DuelsWon(); break;
+            case 23: Screens.DailyOver(true); break;
+            case 24: Screens.Title(); break;
             case 18: Run.S.points = 1; Screens.Skills(Run.SkillCards(), () => { }); break;
         }
     }

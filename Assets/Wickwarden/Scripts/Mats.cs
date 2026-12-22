@@ -26,15 +26,18 @@ public static class Mats
         if (path.StartsWith("Arms/")) m.SetFloat("_Glow", 1.6f);
     });
 
-    public static Material Ground => Get("ground", "Ground", m =>
+    static readonly string[] floors = { "grass", "grass", "gravel", "ash", "marble" };
+
+    public static Material Ground(int land) => Get("ground" + land, "Ground", m =>
     {
-        foreach (string t in new[] { "Grass", "Dirt", "Cobble", "Field" }) m.SetTexture("_" + t, Resources.Load<Texture2D>("Tex/" + t.ToLowerInvariant()));
+        foreach (string t in new[] { "Grass", "Dirt", "Cobble", "Field" }) m.SetTexture("_" + t, Resources.Load<Texture2D>("Tex/" + (t == "Grass" ? floors[land] : t.ToLowerInvariant())));
+        if (land == 4) m.SetFloat("_Tile", 0.25f);
     });
 
-    public static Material Grass => Get("tufts", "Retro", m =>
+    public static Material Grass(int land) => Get("tufts" + land, "Retro", m =>
     {
-        m.SetTexture("_BaseMap", Resources.Load<Texture2D>("Tex/grass"));
-        m.SetColor("_BaseColor", new Color(1.5f, 1.6f, 1.2f));
+        m.SetTexture("_BaseMap", Resources.Load<Texture2D>("Tex/" + (land == 3 ? "ash" : "grass")));
+        m.SetColor("_BaseColor", land == 3 ? new Color(1.7f, 1.75f, 1.6f) : new Color(1.5f, 1.6f, 1.2f));
         m.SetFloat("_Glow", 0f);
     });
 

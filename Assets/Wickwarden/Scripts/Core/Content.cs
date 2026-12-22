@@ -59,6 +59,9 @@ namespace Wick.Core
         public float Weight;
         public Aim Aim;
         public bool Boss, Fly;
+        /// Digs: walks under the ground. Rises: gets up once. Helmet: what it takes to knock it off.
+        public bool Digs, Rises;
+        public float Helmet;
         public int Land = -1;
     }
 
@@ -182,7 +185,7 @@ namespace Wick.Core
             R("toolbox", "Rusty Toolbox", "2 more traps, +25% trap damage", M(Stat.TrapSlots, 2f), M(Stat.TrapPower, 0.25f)),
             R("spur", "Rider's Spur", "Move 18% faster", M(Stat.Speed, 0.18f)),
             R("leechjar", "Jar of Leeches", "Recover 2 health per kill, -20 health", M(Stat.Leech, 2f), M(Stat.Health, -20f)),
-            R("crownshard", "Crown Shard", "+50% damage to kings", M(Stat.BossPower, 0.50f)),
+            R("crownshard", "Crown Shard", "+50% damage to bosses", M(Stat.BossPower, 0.50f)),
         };
 
         public static readonly Trap[] Traps =
@@ -215,6 +218,14 @@ namespace Wick.Core
             new Foe { Key = "briar", Name = "Briar", Text = "Small, sharp, and never alone.", Health = 27, Speed = 4.1f, Damage = 5, Reach = 1.15f, Height = 1.15f, Radius = 0.34f, Pause = 0.9f, Climb = 4.2f, Xp = 6, Wax = 2, From = 1, Weight = 6f, Aim = Aim.Nearest, Land = 1 },
             new Foe { Key = "moth", Name = "Candle Moth", Text = "Flies over your walls and drinks the flame.", Health = 36, Speed = 3.5f, Damage = 8, Reach = 1.5f, Height = 1.5f, Radius = 0.55f, Pause = 1.2f, Xp = 13, Wax = 6, From = 2, Weight = 3f, Aim = Aim.Candle, Fly = true, Land = 1 },
             new Foe { Key = "stag", Name = "The Antlered One", Text = "He carries a candle for every name he forgot.", Health = 10200, Speed = 2.2f, Damage = 36, Reach = 4.2f, Height = 3.7f, Radius = 1.3f, Pause = 2.4f, Climb = 2.2f, Xp = 950, Wax = 320, From = 6, Weight = 0f, Aim = Aim.Player, Boss = true, Land = 1 },
+            new Foe { Key = "miner", Name = "Tin Hat", Text = "Shots to the head bounce until the helmet comes off.", Health = 74, Speed = 2.2f, Damage = 12, Reach = 1.5f, Height = 1.9f, Radius = 0.44f, Pause = 1.3f, Xp = 13, Wax = 6, From = 1, Weight = 5f, Aim = Aim.Nearest, Helmet = 60f, Land = 2 },
+            new Foe { Key = "mole", Name = "Burrower", Text = "Watch the dirt. It comes up where you stand.", Health = 62, Speed = 3.6f, Damage = 15, Reach = 1.5f, Height = 1.35f, Radius = 0.5f, Pause = 1.2f, Climb = 2f, Xp = 17, Wax = 8, From = 2, Weight = 2.8f, Aim = Aim.Player, Digs = true, Land = 2 },
+            new Foe { Key = "foreman", Name = "The Foreman", Text = "He never told them the shift was over.", Health = 11000, Speed = 1.9f, Damage = 38, Reach = 4.2f, Height = 3.6f, Radius = 1.45f, Pause = 2.5f, Climb = 1.9f, Xp = 1000, Wax = 340, From = 6, Weight = 0f, Aim = Aim.Player, Boss = true, Land = 2 },
+            new Foe { Key = "sleeper", Name = "Sleeper", Text = "Gets up once, unless you burn it or take its head.", Health = 42, Speed = 2.5f, Damage = 9, Reach = 1.3f, Height = 1.95f, Radius = 0.38f, Pause = 1.2f, Climb = 2f, Xp = 10, Wax = 4, From = 1, Weight = 6f, Aim = Aim.Nearest, Rises = true, Land = 3 },
+            new Foe { Key = "mule", Name = "Pallbearer", Text = "Whatever you do to him, the box opens.", Health = 250, Speed = 1.5f, Damage = 18, Reach = 1.8f, Height = 2.0f, Radius = 0.7f, Pause = 1.7f, Climb = 1f, Xp = 34, Wax = 16, From = 3, Weight = 1.5f, Aim = Aim.Candle, Land = 3 },
+            new Foe { Key = "sexton", Name = "The Sexton", Text = "He digs one more every night, just in case.", Health = 11800, Speed = 2.3f, Damage = 40, Reach = 4.4f, Height = 4.1f, Radius = 1.25f, Pause = 2.4f, Climb = 2.4f, Xp = 1050, Wax = 360, From = 6, Weight = 0f, Aim = Aim.Player, Boss = true, Land = 3 },
+            new Foe { Key = "acolyte", Name = "Acolyte", Text = "Nothing near its light will die easily. Start there.", Health = 135, Speed = 2.0f, Damage = 9, Reach = 1.5f, Height = 2.05f, Radius = 0.42f, Pause = 1.4f, Climb = 2f, Xp = 28, Wax = 14, From = 2, Weight = 1.7f, Aim = Aim.Candle, Land = 4 },
+            new Foe { Key = "keeper", Name = "The First Keeper", Text = "The first candle was his. So was the first dark.", Health = 15500, Speed = 2.2f, Damage = 42, Reach = 4.4f, Height = 4.3f, Radius = 1.3f, Pause = 2.2f, Climb = 2.4f, Xp = 1500, Wax = 600, From = 6, Weight = 0f, Aim = Aim.Player, Boss = true, Land = 4 },
         };
 
         public static int FoeIndex(string key) { for (int i = 0; i < Foes.Length; i++) if (Foes[i].Key == key) return i; return -1; }

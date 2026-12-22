@@ -104,7 +104,11 @@ namespace Wick.Core
 
         public static float Size(string model) => model switch
         {
-            "candle" => 2.4f, "stall" => 2.4f, "tower" => 3.3f, "belfry" => 1.8f, "well" => 1.5f, "house_a" => 4.3f, "house_b" => 4.4f, "house_c" => 3.4f, "gate" => 1f, "fence" => 1.4f, "cart" => 1.8f, "lamp" => 0.4f, "w_wagon" => 2.3f, "w_watch" => 3f, "w_bell" => 1.6f, "w_cabin" => 4.2f, "w_tent" => 2.3f, "w_oak" => 2.3f, "w_arch" => 1f, "w_log" => 2.4f, "w_mush" => 1f, "w_pine" => 0.7f, "w_fern" => 0.1f, _ => 0.8f
+            "candle" => 2.4f, "stall" => 2.4f, "tower" => 3.3f, "belfry" => 1.8f, "well" => 1.5f, "house_a" => 4.3f, "house_b" => 4.4f, "house_c" => 3.4f, "gate" => 1f, "fence" => 1.4f, "cart" => 1.8f, "lamp" => 0.4f, "w_wagon" => 2.3f,
+            "m_rock" => 1.4f, "m_spire" => 0.9f, "m_crystal" => 0.9f, "m_track" => 0.1f, "m_cart" => 1.2f, "m_stall" => 2.2f, "m_lift" => 3f, "m_bell" => 1.4f, "m_shed" => 3.6f, "m_gate" => 1f, "m_ore" => 1.1f, "m_engine" => 2.2f,
+            "g_crypt" => 3.6f, "g_angel" => 0.9f, "g_slab" => 1.2f, "g_cross" => 0.6f, "g_fence" => 1.4f, "g_gate" => 1f, "g_bell" => 1.5f, "g_hearse" => 2.2f, "g_chapel" => 3f, "g_yew" => 1.1f, "g_light" => 0.5f,
+            "c_col" => 1.2f, "c_stub" => 1.4f, "c_wall" => 3.6f, "c_gate" => 1f, "c_pew" => 1.4f, "c_stall" => 2.3f, "c_bell" => 1.9f, "c_organ" => 3.2f, "c_saint" => 1f, "c_lights" => 0.8f, "c_rubble" => 1.3f,
+            "w_watch" => 3f, "w_bell" => 1.6f, "w_cabin" => 4.2f, "w_tent" => 2.3f, "w_oak" => 2.3f, "w_arch" => 1f, "w_log" => 2.4f, "w_mush" => 1f, "w_pine" => 0.7f, "w_fern" => 0.1f, _ => 0.8f
         };
 
         public static bool Free(List<Prop> l, float x, float z, float gap)

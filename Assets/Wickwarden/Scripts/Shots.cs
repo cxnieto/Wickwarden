@@ -54,9 +54,9 @@ public class Shots : MonoBehaviour
         rayLife[i] = life;
     }
 
-    public void Ray(Vector3 a, Vector3 b)
+    public void Ray(Vector3 a, Vector3 b, bool cold = false)
     {
-        Line(a, b, new Color(1.6f, 0.7f, 2.8f), 0.7f, 0.05f);
+        Line(a, b, cold ? new Color(0.7f, 1.4f, 2.6f) : new Color(1.6f, 0.7f, 2.8f), 0.7f, 0.05f);
         Line(a, b, new Color(2f, 1.6f, 2.6f), 0.18f, 0.05f);
     }
 
@@ -114,6 +114,83 @@ public class Shots : MonoBehaviour
         s.damage = damage;
     }
 
+    // ---- things that are about to happen on the floor ---------------------------------------------
+
+    sealed class Omen { public Vector3 at; public float t, delay, radius, damage; public int kind; public LineRenderer ring; public Transform thing; }
+
+    static readonly Color[] tones = { new(2.2f, 0.9f, 0.25f), new(2.2f, 0.9f, 0.25f), new(0.7f, 1.4f, 2.4f), new(0.7f, 1.4f, 2.4f) };
+    readonly List<Omen> omens = new();
+    readonly Stack<Omen> quiet = new();
+
+    /// A ring on the ground, a moment to leave it, and then: 0 a rock from the roof, 1 the ground bursts, 2 a cold flame falls, 3 a cold burst.
+    public void Fall(Vector3 at, float delay, float radius, float damage, int kind)
+    {
+        if (omens.Count > 60 || at.x * at.x + at.z * at.z > 44f * 44f) return;
+        Omen o;
+        if (quiet.Count > 0) o = quiet.Pop();
+        else
+        {
+            o = new Omen { ring = new GameObject("Omen").AddComponent<LineRenderer>() };
+            o.ring.transform.SetParent(transform, false);
+            o.ring.sharedMaterial = Mats.Glow("glow", true);
+            o.ring.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            o.ring.loop = true;
+            o.ring.positionCount = 28;
+            o.thing = Env.Make("Env/m_rock", transform, Vector3.zero, Random.value * 360f, 0.62f).transform;
+        }
+        o.at = new Vector3(at.x, Main.Town.Floor(at.x, at.z), at.z);
+        (o.t, o.delay, o.radius, o.damage, o.kind) = (0f, delay, radius, damage, kind);
+        for (int i = 0; i < 28; i++)
+        {
+            float a = i / 28f * 6.283f, x = o.at.x + Mathf.Sin(a) * radius, z = o.at.z + Mathf.Cos(a) * radius;
+            o.ring.SetPosition(i, new Vector3(x, Mathf.Max(o.at.y, Town.Ground(x, z)) + 0.12f, z));
+        }
+        o.ring.gameObject.SetActive(true);
+        o.thing.gameObject.SetActive(false);
+        omens.Add(o);
+    }
+
+    void Omens(float dt)
+    {
+        for (int i = omens.Count - 1; i >= 0; i--)
+        {
+            var o = omens[i];
+            o.t += dt;
+            float k = Mathf.Clamp01(o.t / o.delay), left = o.delay - o.t;
+            o.ring.startColor = o.ring.endColor = tones[o.kind] * (0.25f + 0.75f * k * (0.7f + 0.3f * Mathf.Sin(o.t * 26f)));
+            o.ring.startWidth = o.ring.endWidth = 0.1f + 0.16f * k;
+            if (o.kind == 0 && left < 0.42f)
+            {
+                o.thing.gameObject.SetActive(true);
+                o.thing.position = o.at + Vector3.up * (0.4f + left * 32f);
+                o.thing.Rotate(260f * dt, 90f * dt, 0f);
+            }
+            if (o.kind == 2 && left < 0.42f) Fx.Spark(o.at + Vector3.up * (0.3f + left * 30f), Vector3.zero, 3, Fx.Ghost, 0.8f, 1f, 0.5f, 0.25f);
+            if (o.kind is 1 or 3 && Random.value < dt * 14f) Fx.Chunks(o.at, Vector3.up, 1, new Color(0.24f, 0.19f, 0.15f), 2f, 0.1f);
+            if (left > 0f) continue;
+            omens.RemoveAt(i);
+            Quiet(o);
+            Land(o);
+            if (i > omens.Count) return;
+        }
+    }
+
+    void Land(Omen o)
+    {
+        bool cold = o.kind > 1;
+        Fx.Smoke(o.at + Vector3.up * 0.3f, 7, cold ? new Color(0.6f, 0.75f, 0.95f) : Fx.Dust, 1.2f, 0.9f, 3f, 0.5f);
+        if (cold) Fx.Spark(o.at + Vector3.up * 0.3f, Vector3.up, 18, Fx.Ghost, 7f, 0.8f, 0.22f, 0.5f);
+        Fx.Chunks(o.at + Vector3.up * 0.2f, Vector3.up, 12, cold ? new Color(0.75f, 0.85f, 1f) : new Color(0.32f, 0.27f, 0.23f), 6f, 0.17f);
+        Sound.At(o.kind == 0 ? "slam" : "burst", o.at, 0.6f, 40f);
+        var w = Main.Warden.transform.position;
+        float d = new Vector2(w.x - o.at.x, w.z - o.at.z).magnitude;
+        if (d < 10f) Main.Warden.Kick(0f, 0.22f * (1f - d / 10f));
+        if (new Vector2(o.at.x, o.at.z).magnitude < 3f) Main.HitCandle(o.damage * 0.25f, o.at);
+        if (d < o.radius + 0.2f && Mathf.Abs(w.y - o.at.y) < (o.kind is 0 or 2 ? 2.6f : 1.5f)) Main.Warden.Damage(o.damage, o.at);
+    }
+
+    void Quiet(Omen o) { o.ring.gameObject.SetActive(false); o.thing.gameObject.SetActive(false); quiet.Push(o); }
+
     public void Explode(Vector3 at, float radius, float damage, Hollow.Cause cause, float toWarden = 0f, bool toCandle = false, float burn = 0f)
     {
         Fx.Boom(at, radius);
@@ -136,6 +213,7 @@ public class Shots : MonoBehaviour
     public void Tick(float dt)
     {
         for (int i = 0; i < rays.Length; i++) if (rays[i].enabled && (rayLife[i] -= dt) <= 0f) rays[i].enabled = false;
+        Omens(dt);
         for (int i = live.Count - 1; i >= 0; i--)
         {
             var s = live[i];
@@ -224,6 +302,8 @@ public class Shots : MonoBehaviour
     {
         foreach (var s in live) { s.t.gameObject.SetActive(false); stock[s.kind].Push(s); }
         live.Clear();
+        foreach (var o in omens) Quiet(o);
+        omens.Clear();
         foreach (var r in rays) r.enabled = false;
     }
 }

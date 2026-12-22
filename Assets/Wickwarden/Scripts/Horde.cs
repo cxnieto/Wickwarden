@@ -32,6 +32,23 @@ public class Horde : MonoBehaviour
         healthScale = Nights.HealthScale(night);
         DamageScale = Nights.DamageScale(night);
         speedScale = Nights.SpeedScale(night);
+        var s = Main.Run.S;
+        if (s.mode == Mode.Story) healthScale *= 1f + 0.07f * s.map;
+        if (s.twist == Mode.Crowd) healthScale *= 0.5f;
+        if (s.twist == Mode.Fast) speedScale *= 1.33f;
+    }
+
+    /// How many are guarded right now decides nothing; who is close to an Acolyte does.
+    public void Guard(Hollow by, float range)
+    {
+        int shown = 0;
+        foreach (var h in All)
+        {
+            if (h == by || h.Dead || h.Foe.Boss || h.Foe.Key == by.Foe.Key || (h.Pos - by.Pos).sqrMagnitude > range * range) continue;
+            h.Guarded = 0.75f;
+            if (shown++ < 4) Main.Shots.Line(by.Pos + Vector3.up * 2.3f, h.Middle, new Color(1.9f, 1.4f, 0.5f), 0.05f, 0.2f);
+        }
+        if (shown > 0) Sound.At("ward", by.Pos, 0.3f);
     }
 
     public Hollow Spawn(Foe foe, Vector3 at, bool elite)
@@ -40,6 +57,7 @@ public class Horde : MonoBehaviour
         var rig = s.Count > 0 ? s.Pop() : new Rig(foe, transform);
         var h = new Hollow(this, rig, foe, at, elite, healthScale, speedScale);
         rig.Reset(elite);
+        if (h.Hidden) rig.Bury(true);
         parts[rig.Body] = (h, false);
         parts[rig.Head] = (h, true);
         All.Add(h);
@@ -86,7 +104,7 @@ public class Horde : MonoBehaviour
         voice = Random.Range(0.7f, 2.2f) / (1f + All.Count * 0.02f);
         var q = All[Random.Range(0, All.Count)];
         float d = (q.Pos - w).magnitude;
-        if (d < 32f && !q.Foe.Boss) Sound.Play(q.Foe.Key == "brute" ? "brute" : q.Foe.Key is "runner" or "briar" or "moth" ? "screech" : "groan" + Random.Range(1, 4), 0.5f * (1f - d / 34f), Random.Range(0.85f, 1.15f));
+        if (d < 32f && !q.Foe.Boss) Sound.Play(q.Foe.Key == "brute" ? "brute" : q.Hidden ? "dig" : q.Foe.Key is "runner" or "briar" or "moth" or "mole" ? "screech" : "groan" + Random.Range(1, 4), 0.5f * (1f - d / 34f), Random.Range(0.85f, 1.15f));
     }
 
     void Bury(int i)
@@ -170,7 +188,7 @@ public class Horde : MonoBehaviour
         foreach (var h in All)
         {
             float d = (h.Middle - from).sqrMagnitude;
-            if (h.Dead || d >= m || sight && Physics.Linecast(from, h.Middle, Env.WorldMask)) continue;
+            if (h.Dead || h.Hidden || d >= m || sight && Physics.Linecast(from, h.Middle, Env.WorldMask)) continue;
             m = d;
             best = h;
         }
@@ -185,14 +203,15 @@ public class Horde : MonoBehaviour
 
 public sealed class Hollow
 {
-    enum Act { Walk, Strike, Leap, Climb, Stun }
+    enum Act { Walk, Strike, Leap, Climb, Stun, Under, Down }
 
     public readonly Foe Foe;
     public readonly Rig Rig;
     public readonly bool Elite;
     public readonly float Max, Side;
     public Vector3 Pos;
-    public float Health, Haste, Burn, Chill;
+    public float Health, Haste, Burn, Chill, Guarded;
+    public bool Hidden => act == Act.Under;
     public bool Dead { get; private set; }
     public bool OnFire => burnTime > 0f;
     public Vector3 Middle => Pos + Vector3.up * Foe.Height * 0.55f;
@@ -202,8 +221,9 @@ public sealed class Hollow
     Act act;
     Vector3 vel, push;
     float clock, wait, turn, fall, burnTime, burnTick, special, beam, stuck, flash;
-    bool struck, air;
-    int stage, blow;
+    bool struck, air, risen;
+    int stage, blow, trick;
+    float helmet;
 
     public Hollow(Horde horde, Rig rig, Foe foe, Vector3 at, bool elite, float health, float speed)
     {
@@ -217,6 +237,8 @@ public sealed class Hollow
         Side = Random.value < 0.5f ? -1f : 1f;
         turn = Mathf.Atan2(-at.x, -at.z) * Mathf.Rad2Deg;
         special = Random.Range(2f, 5f);
+        helmet = foe.Helmet * health;
+        if (foe.Digs) { act = Act.Under; rig.Bury(true); }
     }
 
     Main Main => horde.Main;
@@ -229,6 +251,7 @@ public sealed class Hollow
         flash = Mathf.MoveTowards(flash, 0f, dt * 7f);
         Haste -= dt;
         Chill -= dt;
+        Guarded -= dt;
         if (burnTime > 0f)
         {
             burnTime -= dt;
@@ -262,11 +285,21 @@ public sealed class Hollow
             case Act.Leap:
                 Leap(dt, w);
                 break;
+            case Act.Under:
+                Under(dt, w, toWarden, toCandle, pace);
+                return;
+            case Act.Down:
+                if (clock > 2.6f) { Go(Act.Walk); Rig.Bury(false); Health = Max * 0.6f; }
+                else if (clock > 1.7f && !struck) { struck = true; Sound.At("rise", Pos, 0.6f); }
+                Rig.Lie(Pos, turn, Mathf.Clamp01(clock * 3f) * Mathf.Clamp01((2.6f - clock) / 0.9f));
+                Rig.Look(flash, burnTime > 0f ? 1f : 0f, Chill > 0f ? 1f : 0f, false);
+                return;
             case Act.Strike:
                 Strike(dt, hunt, goal);
                 break;
             default:
                 if (Foe.Boss && Royal(toWarden, w)) break;
+                if (Foe.Digs && special < 0f && wait <= 0f && dist > 6.5f && Pos.y < Town.Ground(Pos.x, Pos.z) + 0.8f) { Go(Act.Under); Rig.Bury(true); Dirt(14); break; }
                 if (Special(hunt, toWarden, w)) break;
                 float reach = Foe.Key == "spitter" ? 1.4f : Foe.Reach;
                 if (dist < reach && (!hunt || Mathf.Abs(w.y - Pos.y) < 1.9f + Foe.Height * 0.2f) && act == Act.Walk)
@@ -282,6 +315,7 @@ public sealed class Hollow
         float room = Mathf.Min(Foe.Radius + 0.85f, Foe.Reach * 0.9f);
         if (Warden.Active && toWarden < room && toWarden > 0.01f && !Foe.Fly && act is (Act.Walk or Act.Strike) && Mathf.Abs(w.y - Pos.y) < 1.8f)
             Slide((Pos - w) / toWarden * ((room - toWarden) * Mathf.Min(1f, dt * 9f)));
+        Rig.Charging = act == Act.Strike && blow == 2 && trick == 1;
         Rig.Pose(Pos, turn, act switch { Act.Walk => Pace.Walk, Act.Strike => Pace.Strike, Act.Leap => Pace.Leap, Act.Climb => Pace.Climb, _ => Pace.Stun }, vel.magnitude, clock, StrikeTime, blow, dt);
         Rig.Look(flash, burnTime > 0f ? Foe.Boss ? 0.3f : 1f : 0f, Chill > 0f ? 1f : 0f, Haste > 0f);
     }
@@ -341,6 +375,15 @@ public sealed class Hollow
         }
         if (act == Act.Climb) { Pos += dir * 0.5f; Pos.y = Mathf.Max(Pos.y, Main.Town.Floor(Pos.x, Pos.z)); Go(Act.Walk); }
 
+        if (field.At(Pos.x, Pos.z) >= Field.TooHigh)
+        {
+            // pushed into something that cannot be climbed: walk straight out of it
+            var home = new Vector3(-Pos.x, 0f, -Pos.z).normalized;
+            Pos += home * (pace * dt);
+            Turn(Pos + home, dt, 7f);
+            return;
+        }
+
         var step = dir * pace;
         var apart = horde.Apart(this);
         vel = step + apart * Mathf.Max(1.4f, pace * 0.7f);
@@ -379,7 +422,7 @@ public sealed class Hollow
     {
         float whole = StrikeTime, hit = whole * 0.55f;
         if (clock < hit) Turn(goal, dt, Foe.Boss ? 3f : 7f);
-        if (blow == 2 && Foe.Boss) { if (Foe.Key == "stag") Charge(dt); else Beam(dt); if (clock >= whole) End(); return; }
+        if (blow == 2 && Foe.Boss) { Trick(dt); if (clock >= whole) End(); return; }
         if (!struck && clock >= hit)
         {
             struck = true;
@@ -417,6 +460,9 @@ public sealed class Hollow
             case "brute":
             case "king":
             case "stag":
+            case "foreman":
+            case "sexton":
+            case "keeper":
                 float r = Foe.Reach + 0.8f;
                 var at = Pos + Forward * (Foe.Reach * 0.55f);
                 Sound.At("slam", Pos, 1f, 40f);
@@ -466,6 +512,10 @@ public sealed class Hollow
                 blow = 1;
                 Go(Act.Strike);
                 return true;
+            case "acolyte":
+                special = 0.5f;
+                horde.Guard(this, 7.5f);
+                return false;
             case "wailer":
                 if (Mathf.Min(toWarden, Flat(Pos)) > 20f) return false;
                 special = Random.Range(8f, 11f);
@@ -514,7 +564,10 @@ public sealed class Hollow
             special = 1.2f;
         }
         if (act != Act.Walk || special > 0f) return false;
-        if (toWarden > 7f && (stage > 0 || Foe.Key == "stag") && !Physics.Linecast(Chest, Warden.Chest, Env.WorldMask))
+        trick = Foe.Key switch { "king" => 0, "stag" => 1, "foreman" => 2, "sexton" => 3, _ => Random.Range(0, 4) };
+        bool clear = trick > 1 || toWarden > 7f && !Physics.Linecast(Chest, Warden.Chest, Env.WorldMask);
+        if (!clear && Foe.Key == "keeper") { trick = Random.Range(2, 4); clear = true; }
+        if ((stage > 0 || Foe.Key != "king") && toWarden > 4.5f && clear && Random.value < 0.75f)
         {
             blow = 2;
             beam = 0f;
@@ -526,6 +579,86 @@ public sealed class Hollow
         Main.Summon(Pos, 4 + stage * 2, global::Town.Land.Court[stage == 2 ? 1 : 0]);
         Sound.At("king", Pos, 0.7f, 60f);
         return false;
+    }
+
+    /// The heavy blow of each boss. The First Keeper knows all of them.
+    void Trick(float dt)
+    {
+        switch (trick)
+        {
+            case 0: Beam(dt); return;
+            case 1: Charge(dt); return;
+        }
+        if (clock < StrikeTime * 0.45f) { Turn(Warden.transform.position, dt, 5f); return; }
+        if (beam > 0f) return;
+        beam = 1f;
+        var w = Warden.transform.position;
+        float damage = Foe.Damage * 0.8f * horde.DamageScale;
+        bool cold = Foe.Key == "keeper";
+        Sound.At("slam", Pos, 1f, 60f);
+        Warden.Kick(0f, 0.45f);
+        Fx.Smoke(Pos + Vector3.up * 0.2f, 14, Fx.Dust, 1.5f, 1f, 4f, 0.5f);
+        if (trick == 2)
+        {
+            // the first one is always meant for where you are standing
+            for (int i = 0; i < 6 + stage * 3; i++)
+            {
+                var at = i == 0 ? w : w + new Vector3(Random.Range(-7.5f, 7.5f), 0f, Random.Range(-7.5f, 7.5f));
+                Main.Shots.Fall(at, 1.05f + i * 0.13f, 1.9f, damage, cold ? 2 : 0);
+            }
+            return;
+        }
+        float to = Mathf.Atan2(w.x - Pos.x, w.z - Pos.z);
+        for (int k = -1; k <= 1; k++)
+        {
+            if (k != 0 && stage == 0) continue;
+            for (int i = 1; i <= 9; i++)
+            {
+                float a = to + k * 0.42f;
+                Main.Shots.Fall(Pos + new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * (1.2f + i * 2.1f), 0.45f + i * 0.13f, 1.45f, damage, cold ? 3 : 1);
+            }
+        }
+    }
+
+    void Dirt(int n)
+    {
+        var at = Town.Stand(Pos.x, Pos.z);
+        Fx.Chunks(at + Vector3.up * 0.1f, Vector3.up, n, new Color(0.24f, 0.19f, 0.15f), 3.6f, 0.13f);
+        Fx.Smoke(at + Vector3.up * 0.2f, 1 + n / 5, Fx.Dust, 0.9f, 0.9f, 1f, 0.45f);
+    }
+
+    /// Straight through the ground, under walls and all. It shows only as moving dirt until it is close enough to grab something.
+    void Under(float dt, Vector3 w, float toWarden, float toCandle, float pace)
+    {
+        bool reach = !air && Warden.Active && w.y - Town.Ground(w.x, w.z) < 1.6f && toWarden < toCandle + 14f;
+        var d = (reach ? w : Vector3.zero) - Pos;
+        float left = reach ? toWarden : toCandle - 2.6f;
+        d.y = 0f;
+        if (struck)
+        {
+            if (Random.value < dt * 30f) Dirt(2);
+            if (clock < 0.55f) return;
+            Go(Act.Walk);
+            Rig.Bury(false);
+            Pos.y = Town.Ground(Pos.x, Pos.z);
+            special = Random.Range(5f, 8f);
+            wait = 0.15f;
+            Dirt(22);
+            Sound.At("burst", Pos, 0.7f);
+            return;
+        }
+        Pos += d.normalized * (Mathf.Min(pace * 1.35f, 7f) * dt) + horde.Apart(this) * dt;
+        Pos.y = Town.Ground(Pos.x, Pos.z) - 2.4f;
+        Turn(Pos + d, dt, 8f);
+        Rig.Pose(Pos, turn, Pace.Walk, 0f, clock, 1f, 0, dt);
+        if (Random.value < dt * 16f) Dirt(2);
+        if (left > (reach ? 2.4f : 1f)) return;
+        // something stands on top of it: go and come out by the candle instead
+        if (Main.Town.Field.At(Pos.x, Pos.z) > Town.Ground(Pos.x, Pos.z) + 0.9f) { air = true; return; }
+        air = false;
+        struck = true;
+        clock = 0f;
+        Sound.At("dig", Pos, 0.8f);
     }
 
     /// Head down, a breath to aim, and then a straight line. Anything solid stops him, and leaves him dazed.
@@ -573,15 +706,15 @@ public sealed class Hollow
         var dir = Forward * Flat(aim) + Vector3.up * aim.y;
         dir.Normalize();
         float reach = Physics.Raycast(from, dir, out var hit, 60f, Env.WorldMask) ? hit.distance : 60f;
-        Main.Shots.Ray(from, from + dir * reach);
-        Fx.Spark(from + dir * reach, -dir, 2, Fx.Royal, 4f, 0.8f, 0.2f);
+        Main.Shots.Ray(from, from + dir * reach, Foe.Key == "keeper");
+        Fx.Spark(from + dir * reach, -dir, 2, Foe.Key == "keeper" ? Fx.Ghost : Fx.Royal, 4f, 0.8f, 0.2f);
         float along = Vector3.Dot(Warden.Chest - from, dir);
         if (along > 0f && along < reach + 0.5f && (from + dir * along - Warden.Chest).sqrMagnitude < 0.7f) Warden.Damage(Foe.Damage * 0.9f * horde.DamageScale * dt, Pos, true);
     }
 
     // ---- getting hurt ------------------------------------------------------------------------
 
-    public enum Cause { Shot, Melee, Fire, Blast, Trap, Self }
+    public enum Cause { Shot, Melee, Fire, Blast, Trap, Self, End }
 
     public void Ignite(float power)
     {
@@ -591,7 +724,23 @@ public sealed class Hollow
 
     public float Hurt(float amount, Vector3 at, Vector3 knock, bool head, bool crit, Cause cause)
     {
-        if (Dead) return 0f;
+        if (Dead || Hidden || act == Act.Down && cause is not (Cause.Fire or Cause.Blast)) return 0f;
+        if (Guarded > 0f && !Foe.Boss) amount *= 0.45f;
+        if (head && helmet > 0f)
+        {
+            helmet -= amount;
+            amount *= 0.12f;
+            crit = false;
+            Sound.At("clank", at, 0.6f);
+            Fx.Spark(at, -knock.normalized, 6, Fx.Ember, 5f, 0.7f, 0.12f);
+            if (helmet <= 0f)
+            {
+                Rig.Bare();
+                Save.Book.helmets++;
+                Fx.Chunks(at + Vector3.up * 0.2f, Vector3.up, 9, new Color(0.45f, 0.46f, 0.5f), 5f, 0.12f);
+            }
+            head = false;
+        }
         if (Foe.Key == "brute" && cause == Cause.Shot)
         {
             bool behind = knock.sqrMagnitude > 0.01f && Vector3.Dot(knock.normalized, Forward) > 0.35f;
@@ -613,12 +762,24 @@ public sealed class Hollow
     public void Kill(bool head, Cause cause)
     {
         if (Dead) return;
+        if (Foe.Rises && !risen && !head && act != Act.Down && !OnFire && cause is not (Cause.Fire or Cause.Blast or Cause.End))
+        {
+            risen = true;
+            Health = Max * 0.35f;
+            Go(Act.Down);
+            Rig.Fall();
+            Fx.Chunks(Middle, Vector3.up * 0.3f, 5, Fx.Wax, 3f, 0.09f);
+            Sound.At("groan3", Pos, 0.5f);
+            return;
+        }
+        if (Hidden) Rig.Bury(false);
         Dead = true;
         LastCause = OnFire && cause == Cause.Fire ? Cause.Fire : cause;
         Sound.At("melt", Pos, 0.45f);
         Fx.Chunks(Middle, Vector3.up * 0.3f, Foe.Boss ? 60 : 9, Fx.Wax, 4f, 0.11f);
         Fx.Smoke(Middle, Foe.Boss ? 20 : 2, new Color(0.5f, 0.47f, 0.42f), Foe.Height * 0.45f, 1.2f);
         if (Foe.Key == "bloater") Main.Shots.Explode(Middle, 3.6f, Foe.Damage * 2.2f, Cause.Blast, cause == Cause.Self ? Foe.Damage * horde.DamageScale : Foe.Damage * 0.6f * horde.DamageScale, cause == Cause.Self);
+        if (Foe.Key == "mule" && cause != Cause.End) { Main.Summon(Pos, 4, "sleeper"); Sound.At("burst", Pos, 0.8f); Fx.Chunks(Middle, Vector3.up, 18, new Color(0.3f, 0.2f, 0.13f), 5f, 0.16f); }
         horde.Died?.Invoke(this, head);
     }
 

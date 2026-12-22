@@ -24,6 +24,8 @@ namespace Wick.Core
         public bool active;
         public string hero = "warden";
         public int map;
+        /// 0 story, 1 endless horde, 2 night of the day, 3 bosses only.
+        public int mode, stage, twist;
         public int night = 1, wax = 60, xp, level = 1, points, bombs = 2, kills, revives, rerolls, relicsOwed, seed = 1;
         public float health = -1f, candle = -1f, time;
         public bool flagged;
@@ -60,7 +62,68 @@ namespace Wick.Core
             if (s.candle < 0f) s.candle = MaxCandle;
         }
 
-        public static RunState Fresh(string hero, int seed, int map = 0) => new RunState { active = true, hero = hero, seed = seed, map = map };
+        public static RunState Fresh(string hero, int seed, int map = 0, int mode = 0)
+        {
+            var s = new RunState { active = true, hero = hero, seed = seed, map = map, mode = mode };
+            if (mode != Mode.Bosses) return s;
+            s.map = 0;
+            s.night = 3;
+            s.wax = 650;
+            s.points = 6;
+            s.relicsOwed = 2;
+            s.bombs = 4;
+            return s;
+        }
+
+        /// Everybody gets the same warden, place, trick and things on the same day.
+        public static RunState Daily(int day)
+        {
+            var d = new Dice((uint)day * 2654435761u + 17u);
+            for (int i = 0; i < 5; i++) d.Range(9);
+            var s = new RunState { active = true, seed = day, mode = Mode.Daily, map = d.Range(Land.All.Length), hero = Content.Heroes[d.Range(Content.Heroes.Length)].Key, night = 3 + d.Range(3), wax = 260, bombs = 3, points = 5 };
+            s.twist = 1 + d.Range(Mode.Twists.Length - 1);
+            var guns = new List<Weapon>();
+            foreach (var w in Content.Weapons) if (w.Price > 0 && !w.Melee) guns.Add(w);
+            var gun = guns[d.Range(guns.Count)];
+            s.arms.Add(new Arm { key = "pistol", mag = Content.Weapons[Content.WeaponIndex("pistol")].Mag });
+            string own = Array.Find(Content.Heroes, h => h.Key == s.hero).Weapon;
+            if (own != "pistol") { var w = Content.Weapons[Content.WeaponIndex(own)]; s.arms.Add(new Arm { key = own, mag = w.Mag, reserve = Math.Max(0, w.Reserve) }); }
+            if (gun.Key != own) s.arms.Add(new Arm { key = gun.Key, mag = gun.Mag, reserve = Math.Max(0, gun.Reserve) });
+            for (int i = 0; i < 2; i++)
+            {
+                string k;
+                do k = Content.Relics[d.Range(Content.Relics.Length)].Key; while (s.relics.Contains(k));
+                s.relics.Add(k);
+            }
+            return s;
+        }
+
+        /// What a Night of the Day is worth: mostly who you put down, then how well you kept things.
+        public int Score(int kills, int heads, bool won) => kills * 10 + heads * 5 + (won ? 1000 + (int)(1000f * S.candle / MaxCandle) + (int)(500f * S.health / MaxHealth) : 0);
+
+        /// On the road: what you built stays behind, and the peddler pays you all of it.
+        public void Travel(int map)
+        {
+            foreach (var p in S.traps) { var t = Array.Find(Content.Traps, q => q.Key == p.key); if (t != null) S.wax += Price(t.Price); }
+            S.traps.Clear();
+            S.map = map;
+            S.candle = MaxCandle;
+            S.health = MaxHealth;
+        }
+
+        /// The endless horde has no mornings: an hour goes by, and that is all you get.
+        public bool Hour()
+        {
+            S.wax += 50 + S.night * 10;
+            S.night++;
+            S.candle = Math.Min(MaxCandle, S.candle + MaxCandle * 0.12f);
+            Heal(MaxHealth * 0.2f);
+            Ammo(0.2f);
+            if (S.night % 2 == 0) return false;
+            S.relicsOwed++;
+            S.rerolls = 1;
+            return true;
+        }
 
         public void Refresh()
         {
@@ -73,7 +136,7 @@ namespace Wick.Core
         // ---- what the numbers come to -------------------------------------------------
 
         public float MaxHealth => Math.Max(20f, BaseHealth + Sheet[Stat.Health]);
-        public float MaxCandle => BaseCandle + Sheet[Stat.CandleHealth];
+        public float MaxCandle => (BaseCandle + Sheet[Stat.CandleHealth]) * (S.twist == Mode.ThinWax ? 0.6f : 1f);
         public float MaxStamina => BaseStamina + Sheet[Stat.Stamina];
         public int MaxBombs => BaseBombs + (int)Sheet[Stat.Bombs];
         public int MaxTraps => BaseTraps + (int)Sheet[Stat.TrapSlots];
@@ -103,6 +166,7 @@ namespace Wick.Core
             if (w.Melee) d *= Sheet.Scale(Stat.Melee);
             if (w.Kind == Fire.Lob) d *= Sheet.Scale(Stat.BombPower);
             if (head) d *= 2f + Sheet[Stat.Head];
+            if (S.twist == Mode.Glass) d *= 1.8f;
             crit = dice.Chance(0.04f + Sheet[Stat.Crit]);
             if (crit) d *= 1.8f + Sheet[Stat.CritPower];
             if (boss) d *= Sheet.Scale(Stat.BossPower);
@@ -119,6 +183,7 @@ namespace Wick.Core
         /// Returns true when the warden falls for good.
         public bool Hurt(float amount)
         {
+            if (S.twist == Mode.Glass) amount *= 1.8f;
             S.health -= amount * (1f - Math.Min(0.7f, Sheet[Stat.Armor]));
             if (S.health > 0f) return false;
             if (S.revives < (int)Sheet[Stat.Revive])

@@ -15,6 +15,7 @@ public sealed class Rig
     public readonly SphereCollider Head;
     public readonly float Tall;
     public float Floor;
+    public bool Charging { get; set; }
     readonly GameObject root;
     readonly Dictionary<string, Bone> bones = new();
     readonly Renderer skin;
@@ -46,16 +47,17 @@ public sealed class Rig
         if (bones.TryGetValue("head", out var head)) { h.transform.SetParent(head.t, false); h.transform.position = head.t.position + root.transform.up * foe.Height * 0.055f; }
         else h.transform.SetParent(root.transform, false);
         Head = h.AddComponent<SphereCollider>();
-        Head.radius = foe.Height * (foe.Key == "leaper" ? 0.2f : foe.Boss ? 0.095f : 0.1f) / Mathf.Max(0.001f, h.transform.lossyScale.x);
+        Head.radius = foe.Height * (foe.Key == "leaper" ? 0.2f : foe.Boss ? 0.095f : foe.Helmet > 0f ? 0.115f : 0.1f) / Mathf.Max(0.001f, h.transform.lossyScale.x);
         seed = Random.value * 10f;
-        hunch = key switch { "runner" => 14f, "leaper" => 0f, "brute" => 6f, "wailer" => -4f, "king" => 4f, "stag" => 8f, "briar" => 12f, "moth" => 0f, _ => 5f };
-        swing = key switch { "runner" => 42f, "leaper" => 36f, "brute" => 22f, "bloater" => 20f, "wailer" => 9f, "king" or "stag" => 20f, "briar" => 44f, "moth" => 6f, _ => 25f };
+        hunch = key switch { "runner" => 14f, "leaper" => 0f, "brute" => 6f, "wailer" => -4f, "king" => 4f, "stag" => 8f, "foreman" => 7f, "keeper" => 2f, "miner" => 8f, "mole" => 4f, "mule" => 10f, "acolyte" => -2f, "briar" => 12f, "moth" => 0f, _ => 5f };
+        swing = key switch { "runner" => 42f, "leaper" => 36f, "brute" => 22f, "bloater" => 20f, "wailer" => 9f, "king" or "stag" or "sexton" => 20f, "foreman" => 17f, "keeper" => 12f, "mule" => 16f, "acolyte" => 11f, "mole" => 38f, "briar" => 44f, "moth" => 6f, _ => 25f };
         fire = Env.Flame(root.transform, Vector3.up * foe.Height * 0.35f, foe.Height * 0.6f, foe.Height * 0.95f, 1);
         fire.gameObject.SetActive(false);
     }
 
     public void Reset(bool elite)
     {
+        skin.enabled = true;
         size = elite ? 1.18f : 1f;
         gold = elite ? 1f : 0f;
         shown = -1f;
@@ -63,11 +65,30 @@ public sealed class Rig
         root.SetActive(true);
         root.transform.localScale = Vector3.one * size;
         Body.enabled = Head.enabled = true;
+        if (bones.TryGetValue("hat", out var hat)) hat.t.localScale = Vector3.one;
         phase = seed;
         Write(0f, 0f, false);
     }
 
     public void Dead() { Body.enabled = Head.enabled = false; fire.gameObject.SetActive(false); }
+    public void Fall() => fire.gameObject.SetActive(false);
+
+    /// Under the ground nothing can touch it.
+    public void Bury(bool on) { Body.enabled = Head.enabled = !on; skin.enabled = !on; }
+
+    public void Bare() { if (bones.TryGetValue("hat", out var hat)) hat.t.localScale = Vector3.one * 0.001f; }
+
+    /// Flat on its back; 1 is down, 0 is standing.
+    public void Lie(Vector3 at, float turn, float down)
+    {
+        root.transform.SetPositionAndRotation(at + Vector3.up * (0.16f * down), Quaternion.Euler(0f, turn, 0f) * Quaternion.Euler(-88f * down, 0f, 0f));
+        Bend("armL1", -20f, 0f, 24f * down);
+        Bend("armR1", -20f, 0f, -24f * down);
+        Bend("legL1", 6f * down);
+        Bend("legR1", -4f * down);
+        Bend("head", 12f * down, 20f * down);
+    }
+
     public void Hide() => root.SetActive(false);
 
     public void Melt(float t)
@@ -116,9 +137,10 @@ public sealed class Rig
         float lift = Mathf.Abs(c) * 0.05f * go * Tall, lean = hunch;
         float armL = -s * swing * 0.6f * go - 8f, armR = s * swing * 0.6f * go - 8f, elbow = -14f, legL = s * swing * go, legR = -s * swing * go, headX = breath * 4f, twist = s * 5f * go, jaw = 4f + breath * 4f;
         float kneeL = Mathf.Max(0f, -c) * swing * 1.1f * go, kneeR = Mathf.Max(0f, c) * swing * 1.1f * go;
-        if (key is "shambler" or "bloater") { armL -= 38f; armR -= 26f; }
+        if (key == "mule") { armL = -24f; armR = -24f; }
+        if (key is "shambler" or "bloater" or "sleeper") { armL -= 38f; armR -= 26f; }
         if (key == "wailer") { lift += Mathf.Sin(phase * 0.8f) * 0.06f + 0.1f; armL = -18f + breath * 6f; armR = -14f - breath * 6f; }
-        if (key == "stag" && pace == Pace.Strike && blow == 2)
+        if (Charging && pace == Pace.Strike)
         {
             float q = clock / strike, low = Mathf.Clamp01(q * 5f) * Mathf.Clamp01((1f - q) * 5f), run = q is > 0.32f and < 0.78f ? 1f : 0f, st = Mathf.Sin(clock * 15f) * run;
             root.transform.SetPositionAndRotation(at + Vector3.up * Mathf.Abs(st) * 0.22f, Quaternion.Euler(0f, turn, 0f));
@@ -131,7 +153,7 @@ public sealed class Rig
         {
             case Pace.Strike:
                 float k = clock / strike, up = k < 0.45f ? Mathf.SmoothStep(0f, 1f, k / 0.45f) : Mathf.SmoothStep(1f, 0f, (k - 0.45f) / 0.16f), after = Mathf.Clamp01((k - 0.5f) * 6f) * Mathf.Clamp01((1f - k) * 3f);
-                if (key == "wailer" && blow == 1 || key == "king" && blow == 2)
+                if (key == "wailer" && blow == 1 || key is "king" or "keeper" && blow == 2)
                 {
                     float open = Mathf.Clamp01(k * 5f) * Mathf.Clamp01((1f - k) * 5f);
                     armL = armR = -55f * open;
@@ -184,7 +206,7 @@ public sealed class Rig
         Bend("neck", -lean * 0.3f);
         Bend("head", headX - lean * 0.3f, breath * 6f, Mathf.Sin(phase * 0.27f) * 7f);
         Bend("jaw", jaw);
-        if (!(pace == Pace.Strike && (key == "wailer" && blow == 1 || key == "king" && blow == 2)))
+        if (!(pace == Pace.Strike && (key == "wailer" && blow == 1 || key is "king" or "keeper" && blow == 2)))
         {
             Bend("armL1", armL, 0f, 3f);
             Bend("armR1", armR, 0f, -3f);

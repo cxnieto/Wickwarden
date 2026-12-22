@@ -9,6 +9,8 @@ public class SaveFile
     public int version = 3;
     public Book book = new();
     public RunState run = new();
+    /// One unfinished run for each of the other modes, so trying them never costs you the story.
+    public RunState[] others = { new(), new(), new() };
 }
 
 /// One file on disk with a copy of the previous one, so a power cut never eats the village.
@@ -17,7 +19,9 @@ public static class Save
     static string Path => System.IO.Path.Combine(Application.persistentDataPath, "wickwarden.sav");
     public static SaveFile File { get; private set; } = new();
     public static Book Book => File.book;
-    public static RunState Run { get => File.run; set => File.run = value; }
+    public static int Slot { get; set; }
+    public static RunState Run { get => Of(Slot); set { if (Slot == 0) File.run = value; else File.others[Slot - 1] = value; } }
+    public static RunState Of(int mode) => mode == 0 ? File.run : File.others[mode - 1];
 
     public static void Load() => File = Read(Path) ?? Read(Path + ".bak") ?? new SaveFile();
 
@@ -27,7 +31,10 @@ public static class Save
         {
             if (!System.IO.File.Exists(path)) return null;
             var f = JsonUtility.FromJson<SaveFile>(System.IO.File.ReadAllText(path));
-            return f?.book != null && f.run != null ? f : null;
+            if (f?.book == null || f.run == null) return null;
+            if (f.others == null || f.others.Length != 3) f.others = new RunState[3];
+            for (int i = 0; i < 3; i++) f.others[i] ??= new RunState();
+            return f;
         }
         catch (Exception e) when (e is IOException or ArgumentException or UnauthorizedAccessException)
         {
