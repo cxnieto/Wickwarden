@@ -142,7 +142,11 @@ public class Shots : MonoBehaviour
             s.life -= dt;
             if (s.kind != Kind.Bolt) s.v += Vector3.down * ((s.kind == Kind.Spit ? 10f : 15f) * dt);
             var step = s.v * dt;
-            if (s.life <= 0f || Move(s, step, dt)) { End(s); live.RemoveAt(i); }
+            if (s.life > 0f && !Move(s, step, dt)) continue;
+            if (i >= live.Count || live[i] != s) return;
+            live.RemoveAt(i);
+            End(s);
+            if (i > live.Count) return;
         }
     }
 
