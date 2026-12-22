@@ -1,3 +1,6 @@
 * text=auto
 *.png binary
 *.ttf binary
+*.jpg binary
+*.fbx binary
+*.ogg binary
