@@ -4,50 +4,14 @@ using UnityEngine;
 public class Fx : MonoBehaviour
 {
     static Fx me;
-    ParticleSystem spark, smoke, chunk;
-    readonly Light[] flashes = new Light[6];
+    [SerializeField] ParticleSystem spark, smoke, chunk;
+    [SerializeField] Light[] flashes;
     readonly float[] fade = new float[6];
     int next;
 
     public static readonly Color Wax = new(0.86f, 0.77f, 0.58f), Ember = new(3f, 1.2f, 0.3f), Bile = new(1.2f, 2f, 0.4f), Dust = new(0.35f, 0.31f, 0.28f), Ghost = new(0.8f, 1.3f, 2.2f), Royal = new(1.6f, 0.7f, 2.8f);
 
-    public static void Make()
-    {
-        me = new GameObject("Fx").AddComponent<Fx>();
-        me.spark = me.System("Spark", Mats.Glow("glow", true), 0.4f, 900);
-        me.smoke = me.System("Smoke", Mats.Glow("glow", false), -0.06f, 500);
-        me.chunk = me.System("Chunk", Mats.Glow("i_dot", false), 1.5f, 900);
-        for (int i = 0; i < me.flashes.Length; i++) me.flashes[i] = Env.Lamp(me.transform, Vector3.zero, Color.white, 10f, 0f);
-    }
-
-    ParticleSystem System(string name, Material mat, float gravity, int max)
-    {
-        var p = new GameObject(name).AddComponent<ParticleSystem>();
-        p.transform.SetParent(transform, false);
-        p.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-        var m = p.main;
-        m.loop = false;
-        m.playOnAwake = false;
-        m.maxParticles = max;
-        m.simulationSpace = ParticleSystemSimulationSpace.World;
-        m.gravityModifier = gravity;
-        var e = p.emission;
-        e.enabled = false;
-        var s = p.shape;
-        s.enabled = false;
-        var z = p.sizeOverLifetime;
-        z.enabled = true;
-        z.size = new ParticleSystem.MinMaxCurve(1f, name == "Smoke" ? AnimationCurve.Linear(0f, 0.5f, 1f, 1.6f) : AnimationCurve.Linear(0f, 1f, 1f, 0f));
-        var c = p.colorOverLifetime;
-        c.enabled = name == "Smoke";
-        var g = new Gradient();
-        g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) }, new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
-        c.color = g;
-        var r = p.GetComponent<ParticleSystemRenderer>();
-        r.sharedMaterial = mat;
-        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        return p;
-    }
+    void Awake() => me = this;
 
     static void Emit(ParticleSystem p, Vector3 at, Vector3 dir, int count, Color color, float speed, float spread, float size, float life)
     {

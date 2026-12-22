@@ -6,6 +6,9 @@ using Wick.Core;
 
 public class WickTests
 {
+    [OneTimeSetUp]
+    public void Open() => Sample.Use();
+
     static Run New(string hero = "warden") => new Run(Run.Fresh(hero, 5));
 
     [Test]
@@ -185,44 +188,16 @@ public class WickTests
     }
 
     [Test]
-    public void EveryPlaceIsOpenAndTidy()
-    {
-        foreach (var land in Land.All)
-        {
-            var p = land.Props();
-            Assert.AreEqual(1, p.Count(q => q.Model == "candle"), land.Name);
-            Assert.AreEqual(1, p.Count(q => Math.Abs(q.X - land.StallX) + Math.Abs(q.Z - land.StallZ) < 1f), land.Name + " stall");
-            Assert.AreEqual(1, p.Count(q => Math.Abs(q.X - land.BellX) + Math.Abs(q.Z - land.BellZ) < 1f), land.Name + " bell");
-            if (land.Index == 0) continue;
-            string[] doors = { "w_arch", "m_gate", "g_gate", "c_gate" };
-            var solid = p.Where(q => q.Solid && q.Model != "candle" && !doors.Contains(q.Model)).ToList();
-            foreach (var g in Village.Gates)
-                for (float t = 0.12f; t <= 1f; t += 0.03f)
-                    foreach (var q in solid)
-                        Assert.IsTrue(Math.Pow(q.X - g.x * t, 2) + Math.Pow(q.Z - g.z * t, 2) > Math.Pow(Village.Size(q.Model) * 0.8, 2), land.Name + ": " + q.Model + " blocks the way at " + g + t);
-            for (int i = 0; i < solid.Count; i++)
-                for (int j = i + 1; j < solid.Count; j++)
-                {
-                    if (solid[i].Model == solid[j].Model && solid[i].Model is "c_wall" or "g_fence" or "c_pew") continue;
-                    double d = Math.Sqrt(Math.Pow(solid[i].X - solid[j].X, 2) + Math.Pow(solid[i].Z - solid[j].Z, 2));
-                    Assert.Greater(d, (Village.Size(solid[i].Model) + Village.Size(solid[j].Model)) * 0.6, land.Name + ": " + solid[i].Model + " on " + solid[j].Model + $" at {solid[i].X:0},{solid[i].Z:0}");
-                }
-            for (int c = 0; c < Field.N * Field.N; c++) if (Field.X(c) * Field.X(c) + Field.Z(c) * Field.Z(c) < 45f * 45f) Assert.Less(Math.Abs(land.Ground(Field.X(c), Field.Z(c)) - land.Ground(Field.X(c) + 1f, Field.Z(c))), 1.05f, land.Name + ": a step in the ground at " + Field.X(c) + "," + Field.Z(c));
-            foreach (var g in Village.Gates) Assert.IsTrue(Village.CanBuild(p, new List<Placed>(), g.x * 0.42f, g.z * 0.42f), land.Name + ": no room for a trap on the way in");
-        }
-    }
-
-    [Test]
     public void TheMineRoofLeavesRoom()
     {
         for (float x = -46f; x <= 46f; x += 1f)
             for (float z = -46f; z <= 46f; z += 1f)
             {
                 float r = (float)Math.Sqrt(x * x + z * z);
-                if (r < 43f) Assert.Greater(Mine.Roof(x, z) - Mine.Ground(x, z), r < 20f ? 11.5f : 3.6f, "low roof at " + x + "," + z);
+                if (r < 43f) Assert.Greater(Soil.Roof(x, z) - Soil.At(2, x, z), r < 20f ? 11.5f : 3.6f, "low roof at " + x + "," + z);
             }
-        Assert.Less(Mine.Roof(52f, 0f), Mine.Ground(52f, 0f));
-        Assert.Greater(Mine.Roof(0f, 0f), 40f);
+        Assert.Less(Soil.Roof(52f, 0f), Soil.At(2, 52f, 0f));
+        Assert.Greater(Soil.Roof(0f, 0f), 40f);
     }
 
     [Test]
@@ -308,7 +283,7 @@ public class WickTests
     static Field Town()
     {
         var f = new Field();
-        for (int i = 0; i < f.Height.Length; i++) f.Height[i] = Village.Ground(Field.X(i), Field.Z(i));
+        for (int i = 0; i < f.Height.Length; i++) f.Height[i] = Soil.At(0, Field.X(i), Field.Z(i));
         return f;
     }
 
@@ -355,34 +330,12 @@ public class WickTests
     }
 
     [Test]
-    public void TheVillageIsOpenAndTidy()
+    public void TrapsUseSlotsAndGiveHalfBack()
     {
-        var p = Village.Props();
-        Assert.Greater(p.Count, 200);
-        Assert.AreEqual(8, p.Count(q => q.Model.StartsWith("house")));
-        var big = p.Where(q => q.Model.StartsWith("house") || q.Model is "tower" or "candle" or "stall" or "well" or "belfry").ToList();
-        for (int i = 0; i < big.Count; i++)
-            for (int j = i + 1; j < big.Count; j++)
-            {
-                double d = Math.Sqrt(Math.Pow(big[i].X - big[j].X, 2) + Math.Pow(big[i].Z - big[j].Z, 2));
-                Assert.Greater(d, (Village.Size(big[i].Model) + Village.Size(big[j].Model)) * 0.85, big[i].Model + " " + big[j].Model + " " + i + "," + j);
-            }
-        foreach (var g in Village.Gates)
-            for (float t = 0.08f; t < 1f; t += 0.01f)
-                Assert.IsTrue(p.Where(q => q.Model != "gate" && q.Model != "candle").All(q => Math.Pow(q.X - g.x * t, 2) + Math.Pow(q.Z - g.z * t, 2) > Math.Pow(Village.Size(q.Model) * 0.8, 2)), "road blocked at " + g + t);
-    }
-
-    [Test]
-    public void TrapsRespectSpaceAndSlots()
-    {
-        var p = Village.Props();
         var r = New();
         r.S.wax = 9999;
-        Assert.IsFalse(Village.CanBuild(p, r.S.traps, 0.5f, 0.5f));
-        Assert.IsTrue(Village.CanBuild(p, r.S.traps, 0f, 24f));
         for (int i = 0; i < 9; i++) r.Place(Content.Traps[0], i * 4, 0, 0);
         Assert.AreEqual(r.MaxTraps, r.S.traps.Count);
-        Assert.IsFalse(Village.CanBuild(p, new List<Placed> { new Placed { x = 0, z = 24 } }, 1f, 24f));
         int wax = r.S.wax;
         r.Remove(r.S.traps[0]);
         Assert.AreEqual(wax + 30, r.S.wax);

@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using Wick.Core;
 
 public enum Phase { Title, Day, Night, Over }
@@ -36,36 +37,68 @@ public class Main : MonoBehaviour
     Vector3 alarmAt;
     static readonly Color gold = new(1f, 0.8f, 0.4f), red = new(1f, 0.35f, 0.25f);
 
+    [SerializeField] Catalog catalog;
+    [SerializeField] Warden warden;
+    [SerializeField] Horde horde;
+    [SerializeField] Shots shots;
+    [SerializeField] Yard yard;
+
+    RectTransform veil;
+
+    /// Pressing Play with a place open works too: it brings the rest of the game along.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
     {
-        if (!FindAnyObjectByType<Main>()) new GameObject("Main").AddComponent<Main>();
+        if (!FindAnyObjectByType<Main>() && FindAnyObjectByType<Town>()) SceneManager.LoadScene("Game", LoadSceneMode.Additive);
     }
 
-    void Start()
+    void Awake()
     {
+        catalog.Use();
+        (Warden, Horde, Shots, Yard) = (warden, horde, shots, yard);
+        Arms = warden.GetComponent<Arms>();
+        Horde.Main = Shots.Main = Yard.Main = Arms.Main = this;
+        Horde.Died = Killed;
+        Warden.Fell = () => Lose(false);
+        Warden.Climbed = () => Save.Book.climbs++;
+    }
+
+    IEnumerator Start()
+    {
+        SceneManager.SetActiveScene(gameObject.scene);
         Physics.IgnoreLayerCollision(2, Env.Foe);
         Save.Load();
         Options.Apply();
-        Fx.Make();
-        Town = global::Town.Make(Land.Of(Save.Run.active ? Save.Run.map : 0));
-        Warden = Warden.Make();
-        Warden.Fell = () => Lose(false);
-        Warden.Climbed = () => Save.Book.climbs++;
-        Horde = new GameObject("Horde").AddComponent<Horde>();
-        Horde.Main = this;
-        Horde.Died = Killed;
-        Shots = new GameObject("Shots").AddComponent<Shots>();
-        Shots.Main = this;
-        Yard = new GameObject("Yard").AddComponent<Yard>();
-        Yard.Main = this;
-        Arms = Warden.gameObject.AddComponent<Arms>();
-        Arms.Main = this;
         Run = new Run(Run.Fresh("warden", 1));
         Warden.Run = Run;
         Hud = new Hud(this);
         Screens = new Screens(this);
+        veil = Kit.Canvas("Veil", 30);
+        Kit.Fill(veil, "Black").gameObject.AddComponent<UnityEngine.UI.Image>().color = Color.black;
+        Town = FindAnyObjectByType<Town>();
+        if (Town) Settle(); else yield return Travel(Land.Of(Save.Run.active ? Save.Run.map : 0));
         ToTitle();
+    }
+
+    /// Leaves the place you were in and opens the one where the run happens.
+    IEnumerator Travel(Land land)
+    {
+        veil.gameObject.SetActive(true);
+        if (Town)
+        {
+            var old = Town.gameObject.scene;
+            Town = null;
+            yield return SceneManager.UnloadSceneAsync(old);
+        }
+        yield return SceneManager.LoadSceneAsync(land.Scene, LoadSceneMode.Additive);
+        Town = FindAnyObjectByType<Town>();
+        Settle();
+    }
+
+    void Settle()
+    {
+        Town.Open();
+        veil.gameObject.SetActive(false);
     }
 
     // ---- where you are ------------------------------------------------------------------------
@@ -91,17 +124,6 @@ public class Main : MonoBehaviour
         Sound.Song("menu");
         Free(true);
         Screens.Title();
-    }
-
-    /// Takes down the place you were in and builds the one the run happens in.
-    void Visit(int map)
-    {
-        var land = Land.Of(map);
-        if (global::Town.Land == land) return;
-        Town.gameObject.SetActive(false);
-        Destroy(Town.gameObject);
-        Town = global::Town.Make(land);
-        Town.Flame = 1f;
     }
 
     void Clean()
@@ -131,9 +153,11 @@ public class Main : MonoBehaviour
         Save.Slot = mode;
         Save.Run = Run.Fresh(hero, (int)(System.DateTime.UtcNow.Ticks % 100000) + 1, map, mode);
         Save.Book.runs++;
-        Resume();
-        if (mode == Wick.Core.Mode.Story) Screens.Letter(0);
-        else if (Run.S.relicsOwed > 0) Gifts();
+        Resume(() =>
+        {
+            if (mode == Wick.Core.Mode.Story) Screens.Letter(0);
+            else if (Run.S.relicsOwed > 0) Gifts();
+        });
     }
 
     public void NewDaily()
@@ -149,10 +173,23 @@ public class Main : MonoBehaviour
 
     void Gifts() { Freeze(); Screens.Gift(() => { if (Run.S.relicsOwed > 0) Gifts(); else { Screens.Close(); Unpause(); } }); }
 
-    public void Resume()
+    public void Resume(System.Action then = null)
     {
         Clean();
-        Visit(Save.Run.map);
+        var land = Land.Of(Save.Run.map);
+        if (global::Town.Land == land) Ready(then);
+        else StartCoroutine(Go());
+
+        IEnumerator Go()
+        {
+            yield return Travel(land);
+            Ready(then);
+        }
+    }
+
+    void Ready(System.Action then)
+    {
+        Town.Flame = 1f;
         Run = new Run(Save.Run);
         Warden.Run = Run;
         Town.Fog = Run.S.twist == Wick.Core.Mode.Fog;
@@ -164,6 +201,7 @@ public class Main : MonoBehaviour
         Town.DropFlag();
         Day(true);
         Unpause();
+        then?.Invoke();
     }
 
     public void Day(bool move)
@@ -257,6 +295,7 @@ public class Main : MonoBehaviour
 
     void Update()
     {
+        if (!Town || Screens == null) return;
         Controls.Tick(Time.unscaledDeltaTime);
         if (Phase == Phase.Title) Stroll();
 #if UNITY_EDITOR
@@ -301,10 +340,10 @@ public class Main : MonoBehaviour
             if (Yard.Building != null) Hud.Prompt(Yard.Fits ? Loc.F("{0} place   ·   wheel turn   ·   {1} done", Controls.Name("CLICK"), Controls.Name("RIGHT CLICK")) : Loc.T("It does not fit here"));
             return;
         }
-        bool stall = Near(p, global::Town.Land.StallX, global::Town.Land.StallZ, 4.4f), bell = Near(p, global::Town.Land.BellX, global::Town.Land.BellZ, 3.4f);
+        bool stall = Near(p, Town.Stall.x, Town.Stall.z, 4.4f), bell = Near(p, Town.Bell.x, Town.Bell.z, 3.4f);
         var trap = stall || bell ? null : Yard.Under(p + Warden.transform.forward * 1.2f);
         Hud.Prompt(stall ? Loc.F("{0} trade with the peddler", Controls.Name("E")) : bell ? Loc.F("{0} ring the bell and begin the night", Controls.Name("E")) : trap != null ? Loc.F("{0} take this trap down for half its price", Controls.Name("E")) : null);
-        Pointing = !stall && !bell && !Options.Taught ? new Vector3(global::Town.Land.StallX, 0f, global::Town.Land.StallZ) : null;
+        Pointing = !stall && !bell && !Options.Taught ? new Vector3(Town.Stall.x, 0f, Town.Stall.z) : null;
         PointColor = gold;
         if (!Controls.Use) return;
         if (stall) { Freeze(); Screens.Shop(0); }
@@ -337,7 +376,7 @@ public class Main : MonoBehaviour
         if (Mode == Wick.Core.Mode.Endless && !ending)
         {
             var p = Warden.transform.position;
-            bool stall = Near(p, global::Town.Land.StallX, global::Town.Land.StallZ, 4.4f);
+            bool stall = Near(p, Town.Stall.x, Town.Stall.z, 4.4f);
             Hud.Prompt(stall ? Loc.F("{0} trade with the peddler", Controls.Name("E")) : null);
             if (stall && Controls.Use) { Freeze(); Screens.Shop(0); return; }
             if (spawned >= plan.Count && Horde.All.Count < 8) { NextHour(); return; }
@@ -402,7 +441,7 @@ public class Main : MonoBehaviour
 
     void Enter(Foe f, int gate, bool elite)
     {
-        var (x, z) = Village.Gates[gate];
+        var (x, z) = Room.Gates[gate];
         var at = Town.Stand(x, z);
         for (int i = 0; i < 12; i++)
         {
@@ -693,7 +732,7 @@ public class Main : MonoBehaviour
         var s = Run.S;
         switch (lesson)
         {
-            case 0: Hud.Hint(Controls.Name("WASD"), "Walk to the peddler, where the light is"); if (Near(Warden.transform.position, global::Town.Land.StallX, global::Town.Land.StallZ, 5f)) lesson++; break;
+            case 0: Hud.Hint(Controls.Name("WASD"), "Walk to the peddler, where the light is"); if (Near(Warden.transform.position, Town.Stall.x, Town.Stall.z, 5f)) lesson++; break;
             case 1: Hud.Hint(Controls.Name("E"), "Buy a trap or some bombs. Wax is all the money there is"); if (s.traps.Count > 0 || s.bombs > 2 || s.arms.Count > 2 || s.wax < 60 || Phase == Phase.Night) lesson++; break;
             case 2: Hud.Hint(Controls.Name("SPACE"), "Jump against a wall or a roof to climb it"); if (Warden.Climbing || Phase == Phase.Night) lesson++; break;
             case 3: Hud.Hint(Controls.Name("E"), "Ring the bell under the small roof when you are ready"); if (Phase == Phase.Night) { lesson++; coachAt = Time.time; } break;

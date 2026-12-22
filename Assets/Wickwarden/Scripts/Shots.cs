@@ -19,6 +19,9 @@ public class Shots : MonoBehaviour
         public readonly List<Hollow> hit = new();
     }
 
+    [SerializeField] GameObject bolt, lantern, bomb, spit, rock;
+    [SerializeField] LineRenderer ray, ring;
+
     public Main Main { get; set; }
     readonly List<Shot> live = new();
     readonly Dictionary<Kind, Stack<Shot>> stock = new();
@@ -33,12 +36,8 @@ public class Shots : MonoBehaviour
         rays = new LineRenderer[rayLife.Length];
         for (int i = 0; i < rays.Length; i++)
         {
-            var l = rays[i] = new GameObject("Ray").AddComponent<LineRenderer>();
-            l.transform.SetParent(transform, false);
-            l.positionCount = 2;
-            l.sharedMaterial = Mats.Glow("glow", true);
-            l.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            l.enabled = false;
+            rays[i] = Instantiate(ray, transform);
+            rays[i].enabled = false;
         }
     }
 
@@ -60,20 +59,15 @@ public class Shots : MonoBehaviour
         Line(a, b, new Color(2f, 1.6f, 2.6f), 0.18f, 0.05f);
     }
 
-    Shot Take(Kind k, string model, Vector3 at, Vector3 v, float life)
+    Shot Take(Kind k, GameObject prefab, Vector3 at, Vector3 v, float life)
     {
         if (!stock.TryGetValue(k, out var s)) stock[k] = s = new Stack<Shot>();
         Shot q;
         if (s.Count > 0) q = s.Pop();
-        else
-        {
-            q = new Shot { kind = k };
-            q.t = model != null ? Env.Make("Env/" + model, transform, at).transform : Env.Flame(transform, at, 0.5f, 0.5f, 3);
-            if (k == Kind.Lob) Env.Flame(q.t, new Vector3(0f, 0.05f, 0f), 0.3f, 0.5f, 1);
-        }
+        else q = new Shot { kind = k, t = Instantiate(prefab, transform).transform };
         q.t.gameObject.SetActive(true);
         q.t.position = at;
-        if (v.sqrMagnitude > 0.01f && model != null) q.t.rotation = Quaternion.LookRotation(v);
+        if (v.sqrMagnitude > 0.01f && k != Kind.Spit) q.t.rotation = Quaternion.LookRotation(v);
         q.v = v;
         q.life = life;
         q.hit.Clear();
@@ -83,7 +77,7 @@ public class Shots : MonoBehaviour
 
     public void Bolt(Vector3 at, Vector3 dir, Weapon w, bool near, bool high)
     {
-        var s = Take(Kind.Bolt, "bolt", at, dir * 62f, 2.2f);
+        var s = Take(Kind.Bolt, bolt, at, dir * 62f, 2.2f);
         s.weapon = w;
         s.pierce = 5 + (int)Main.Run.Sheet[Stat.Pierce];
         s.near = near;
@@ -92,7 +86,7 @@ public class Shots : MonoBehaviour
 
     public void Lob(Vector3 at, Vector3 dir, Weapon w, float damage)
     {
-        var s = Take(Kind.Lob, "bomb", at, dir * 24f + Vector3.up * 3f, 4f);
+        var s = Take(Kind.Lob, lantern, at, dir * 24f + Vector3.up * 3f, 4f);
         s.blast = w.Blast;
         s.damage = damage;
         s.burn = w.Burn;
@@ -100,7 +94,7 @@ public class Shots : MonoBehaviour
 
     public void Bomb(Vector3 at, Vector3 dir)
     {
-        var s = Take(Kind.Bomb, "bomb", at, dir * 15f + Vector3.up * 3.6f, 1.5f);
+        var s = Take(Kind.Bomb, bomb, at, dir * 15f + Vector3.up * 3.6f, 1.5f);
         s.blast = 4.6f;
         s.damage = 170f * Main.Run.Sheet.Scale(Stat.BombPower) * Nights.HealthScale(Main.Run.S.night) * 0.8f;
         s.burn = 0.3f;
@@ -110,7 +104,7 @@ public class Shots : MonoBehaviour
     {
         var d = to - from;
         float t = Mathf.Clamp(new Vector2(d.x, d.z).magnitude / 12f, 0.3f, 1.6f);
-        var s = Take(Kind.Spit, null, from, new Vector3(d.x / t, d.y / t + 5f * t, d.z / t), 4f);
+        var s = Take(Kind.Spit, spit, from, new Vector3(d.x / t, d.y / t + 5f * t, d.z / t), 4f);
         s.damage = damage;
     }
 
@@ -128,16 +122,7 @@ public class Shots : MonoBehaviour
         if (omens.Count > 60 || at.x * at.x + at.z * at.z > 44f * 44f) return;
         Omen o;
         if (quiet.Count > 0) o = quiet.Pop();
-        else
-        {
-            o = new Omen { ring = new GameObject("Omen").AddComponent<LineRenderer>() };
-            o.ring.transform.SetParent(transform, false);
-            o.ring.sharedMaterial = Mats.Glow("glow", true);
-            o.ring.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            o.ring.loop = true;
-            o.ring.positionCount = 28;
-            o.thing = Env.Make("Env/m_rock", transform, Vector3.zero, Random.value * 360f, 0.62f).transform;
-        }
+        else o = new Omen { ring = Instantiate(ring, transform), thing = Instantiate(rock, Vector3.zero, Quaternion.Euler(0f, Random.value * 360f, 0f), transform).transform };
         o.at = new Vector3(at.x, Main.Town.Floor(at.x, at.z), at.z);
         (o.t, o.delay, o.radius, o.damage, o.kind) = (0f, delay, radius, damage, kind);
         for (int i = 0; i < 28; i++)

@@ -25,11 +25,11 @@ namespace Wick.Core
         public float Scale(Stat s) => Math.Max(0.2f, 1f + v[(int)s]);
     }
 
-    public readonly struct Mod
+    [Serializable]
+    public struct Mod
     {
-        public readonly Stat Stat;
-        public readonly float Amount;
-        public Mod(Stat s, float a) { Stat = s; Amount = a; }
+        public Stat Stat;
+        public float Amount;
     }
 
     /// Small repeatable generator, so a night can be replayed exactly.

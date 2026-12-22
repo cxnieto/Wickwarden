@@ -115,7 +115,7 @@ public class Screens
         Item("Credits", () => Credits(Title));
         Item("Quit", main.Quit);
         Kit.Label(p, "A game by Christian Xavier Nieto", 22, Kit.BL, 92f, 26f, Theme.Mute, TextAnchor.LowerLeft, 560f);
-        Kit.Label(p, "v4.0", 20, Kit.BR, -30f, 26f, Theme.Dim, TextAnchor.LowerRight, 200f);
+        Kit.Label(p, "v4.1", 20, Kit.BR, -30f, 26f, Theme.Dim, TextAnchor.LowerRight, 200f);
         Done();
     }
 

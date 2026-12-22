@@ -7,7 +7,7 @@ namespace Wick.Core
     public sealed class Field
     {
         public const int N = 108;
-        public const float Half = N * 0.5f, Step = 1.05f, TooHigh = 40f;
+        public const float World = 47f, Half = N * 0.5f, Step = 1.05f, TooHigh = 40f;
         static readonly int[] dx = { 1, 1, 0, -1, -1, -1, 0, 1 }, dz = { 0, 1, 1, 1, 0, -1, -1, -1 };
 
         public readonly float[] Height = new float[N * N];

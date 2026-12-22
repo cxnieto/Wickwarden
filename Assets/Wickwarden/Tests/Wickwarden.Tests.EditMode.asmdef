@@ -2,6 +2,7 @@
     "name": "Wickwarden.Tests.EditMode",
     "references": [
         "Wickwarden.Core",
+        "Wickwarden.Game",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

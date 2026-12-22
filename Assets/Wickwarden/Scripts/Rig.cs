@@ -23,36 +23,23 @@ public sealed class Rig
     readonly string key;
     readonly float hunch, swing, seed;
     float phase, size = 1f, shown = -1f, gold, heat, cold;
-    Transform fire;
+    readonly GameObject fire;
 
     public Rig(Foe foe, Transform parent)
     {
         key = foe.Key;
         Tall = foe.Height;
-        root = Env.Make("Foes/" + foe.Key, parent, Vector3.zero);
-        skin = root.GetComponentInChildren<Renderer>();
-        if (skin is SkinnedMeshRenderer s) { s.updateWhenOffscreen = false; s.localBounds = new Bounds(s.localBounds.center, s.localBounds.size * 1.6f); }
+        root = Object.Instantiate(Catalog.Foe(foe.Key), parent);
+        var shape = root.GetComponent<Shape>();
+        (Body, Head, skin, fire, hunch, swing) = (shape.body, shape.head, shape.skin, shape.fire, shape.hunch, shape.swing);
         foreach (var t in root.GetComponentsInChildren<Transform>())
         {
             if (!t.parent || bones.ContainsKey(t.name)) continue;
             var up = Quaternion.Inverse(t.parent.rotation);
             bones[t.name] = new Bone { t = t, rest = t.localRotation, x = up * root.transform.right, y = up * root.transform.up, z = up * root.transform.forward };
         }
-        Body = root.AddComponent<CapsuleCollider>();
-        Body.radius = foe.Radius * 0.95f;
-        Body.height = foe.Height * 0.86f;
-        Body.center = Vector3.up * foe.Height * 0.43f;
-        root.layer = Env.Foe;
-        var h = new GameObject("HeadHit") { layer = Env.Foe };
-        if (bones.TryGetValue("head", out var head)) { h.transform.SetParent(head.t, false); h.transform.position = head.t.position + root.transform.up * foe.Height * 0.055f; }
-        else h.transform.SetParent(root.transform, false);
-        Head = h.AddComponent<SphereCollider>();
-        Head.radius = foe.Height * (foe.Key == "leaper" ? 0.2f : foe.Boss ? 0.095f : foe.Helmet > 0f ? 0.115f : 0.1f) / Mathf.Max(0.001f, h.transform.lossyScale.x);
         seed = Random.value * 10f;
-        hunch = key switch { "runner" => 14f, "leaper" => 0f, "brute" => 6f, "wailer" => -4f, "king" => 4f, "stag" => 8f, "foreman" => 7f, "keeper" => 2f, "miner" => 8f, "mole" => 4f, "mule" => 10f, "acolyte" => -2f, "briar" => 12f, "moth" => 0f, _ => 5f };
-        swing = key switch { "runner" => 42f, "leaper" => 36f, "brute" => 22f, "bloater" => 20f, "wailer" => 9f, "king" or "stag" or "sexton" => 20f, "foreman" => 17f, "keeper" => 12f, "mule" => 16f, "acolyte" => 11f, "mole" => 38f, "briar" => 44f, "moth" => 6f, _ => 25f };
-        fire = Env.Flame(root.transform, Vector3.up * foe.Height * 0.35f, foe.Height * 0.6f, foe.Height * 0.95f, 1);
-        fire.gameObject.SetActive(false);
+        fire.SetActive(false);
     }
 
     public void Reset(bool elite)
@@ -70,8 +57,8 @@ public sealed class Rig
         Write(0f, 0f, false);
     }
 
-    public void Dead() { Body.enabled = Head.enabled = false; fire.gameObject.SetActive(false); }
-    public void Fall() => fire.gameObject.SetActive(false);
+    public void Dead() { Body.enabled = Head.enabled = false; fire.SetActive(false); }
+    public void Fall() => fire.SetActive(false);
 
     /// Under the ground nothing can touch it.
     public void Bury(bool on) { Body.enabled = Head.enabled = !on; skin.enabled = !on; }
@@ -106,7 +93,7 @@ public sealed class Rig
     {
         heat = Mathf.MoveTowards(heat, hot, Time.deltaTime * 4f);
         cold = Mathf.MoveTowards(cold, chill, Time.deltaTime * 4f);
-        if (fire.gameObject.activeSelf != hot > 0f) fire.gameObject.SetActive(hot > 0f);
+        if (fire.activeSelf != hot > 0f) fire.SetActive(hot > 0f);
         float sum = flash + heat * 10f + cold * 100f + (haste ? 1000f : 0f);
         if (Mathf.Abs(sum - shown) < 0.004f) return;
         shown = sum;

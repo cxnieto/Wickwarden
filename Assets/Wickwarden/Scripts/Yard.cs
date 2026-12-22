@@ -8,11 +8,12 @@ public class Yard : MonoBehaviour
     sealed class Built { public Placed data; public Trap trap; public Transform t; public float wait; public Light light; }
     sealed class Drop { public Transform t; public int kind, amount; public float life, y; }
 
+    [SerializeField, Tooltip("Wax, ammunition, health")] GameObject[] pickups;
+
     public Main Main { get; set; }
     readonly List<Built> traps = new();
     readonly List<Drop> drops = new();
     readonly Stack<Drop>[] stock = { new(), new(), new() };
-    static readonly string[] models = { "pick_wax", "pick_ammo", "pick_heal" };
     readonly List<Hollow> hit = new();
     Transform ghost;
     string ghostKey;
@@ -31,11 +32,8 @@ public class Yard : MonoBehaviour
     void Put(Placed p)
     {
         var trap = System.Array.Find(Content.Traps, q => q.Key == p.key);
-        var g = Env.Make("Env/trap_" + p.key, transform, Town.Stand(p.x, p.z), p.turn);
-        var b = new Built { data = p, trap = trap, t = g.transform };
-        if (p.key == "brazier") { Env.Flame(g.transform, Vector3.up * 1.15f, 0.8f, 1.1f, 1); b.light = Env.Lamp(g.transform, Vector3.up * 1.9f, new Color(1f, 0.55f, 0.22f), 9f, 9f); }
-        if (p.key == "lens") b.light = Env.Lamp(g.transform, Vector3.up * 1.7f, new Color(1f, 0.85f, 0.5f), 6f, 4f);
-        traps.Add(b);
+        var g = Instantiate(Catalog.Trap(p.key), Town.Stand(p.x, p.z), Quaternion.Euler(0f, p.turn, 0f), transform);
+        traps.Add(new Built { data = p, trap = trap, t = g.transform, light = g.GetComponentInChildren<Light>() });
     }
 
     // ---- building -------------------------------------------------------------------------
@@ -50,7 +48,7 @@ public class Yard : MonoBehaviour
         if (ghostKey != Building.Key)
         {
             if (ghost) Destroy(ghost.gameObject);
-            ghost = Env.Make("Env/trap_" + Building.Key, transform, Vector3.zero).transform;
+            ghost = Instantiate(Catalog.Trap(Building.Key), transform).transform;
             ghostKey = Building.Key;
         }
         ghost.gameObject.SetActive(true);
@@ -59,7 +57,7 @@ public class Yard : MonoBehaviour
         if (Physics.Raycast(cam.position, cam.forward, out var q, 9f, Env.WorldMask)) at = q.point;
         ghostTurn += Controls.Wheel * 30f;
         ghost.SetPositionAndRotation(Town.Stand(at.x, at.z), Quaternion.Euler(0f, ghostTurn, 0f));
-        Fits = Village.CanBuild(Main.Town.Props, Main.Run.S.traps, at.x, at.z);
+        Fits = Room.CanBuild(Main.Town.Props, Main.Run.S.traps, at.x, at.z);
         ghost.localScale = Vector3.one * (Fits ? 1f + 0.03f * Mathf.Sin(Time.time * 6f) : 0.55f);
         if (Controls.Cancel) { StopPlan(); Sound.Play("click", 0.5f); return; }
         if (!Controls.FireDown) return;
@@ -124,7 +122,7 @@ public class Yard : MonoBehaviour
 
     public void Leave(int kind, Vector3 at, int amount)
     {
-        var d = stock[kind].Count > 0 ? stock[kind].Pop() : new Drop { kind = kind, t = Env.Make("Env/" + models[kind], transform, at).transform };
+        var d = stock[kind].Count > 0 ? stock[kind].Pop() : new Drop { kind = kind, t = Instantiate(pickups[kind], transform).transform };
         d.t.gameObject.SetActive(true);
         var p = at + new Vector3(Random.Range(-0.5f, 0.5f), 0f, Random.Range(-0.5f, 0.5f));
         d.y = Main.Town.Floor(p.x, p.z);
@@ -145,7 +143,7 @@ public class Yard : MonoBehaviour
             d.life -= dt;
             var to = w + Vector3.up * 0.6f - d.t.position;
             float m = to.magnitude;
-            if (m < reach) d.t.position += to / m * Mathf.Min(m, dt * (all ? 30f : 11f));
+            if (m < reach) d.t.position = Vector3.MoveTowards(d.t.position, w + Vector3.up * 0.6f, dt * (all ? 30f : 11f));
             else d.t.position = new Vector3(d.t.position.x, Mathf.MoveTowards(d.t.position.y, d.y + 0.12f + 0.08f * Mathf.Sin(Time.time * 3f + i), dt * 4f), d.t.position.z);
             d.t.Rotate(0f, 90f * dt, 0f);
             if (m < 0.75f) Take(d);

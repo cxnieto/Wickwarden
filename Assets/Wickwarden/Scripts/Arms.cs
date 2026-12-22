@@ -49,15 +49,9 @@ public class Arms : MonoBehaviour
     (Transform t, Transform part) Model(string key)
     {
         if (models.TryGetValue(key, out var m)) return m;
-        var g = Env.Make("Arms/w_" + key, Warden.Hands, Vector3.zero);
-        g.transform.localScale = new Vector3(-1f, 1f, 1f);
+        var g = Instantiate(Catalog.Weapon(key), Warden.Hands);
         Transform part = null;
         foreach (var t in g.GetComponentsInChildren<Transform>()) if (t.name == "part") part = t;
-        foreach (var r in g.GetComponentsInChildren<Renderer>())
-        {
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            if (r is SkinnedMeshRenderer s) s.updateWhenOffscreen = true;
-        }
         return models[key] = (g.transform, part);
     }
 

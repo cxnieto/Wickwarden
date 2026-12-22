@@ -4,11 +4,11 @@ using UnityEngine;
 
 public class WickImport : AssetPostprocessor
 {
-    const string Root = "Assets/Wickwarden/Resources/";
+    const string Root = "Assets/Wickwarden/Resources/", Art = "Assets/Wickwarden/Art/";
 
     void OnPreprocessTexture()
     {
-        if (!assetPath.StartsWith(Root)) return;
+        if (!assetPath.StartsWith(Root) && !assetPath.StartsWith(Art) || assetPath.EndsWith("icon.png")) return;
         var i = (TextureImporter)assetImporter;
         string file = Path.GetFileNameWithoutExtension(assetPath);
         bool ui = assetPath.StartsWith(Root + "UI/"), flat = ui || assetPath.StartsWith(Root + "Icons/");
@@ -39,9 +39,9 @@ public class WickImport : AssetPostprocessor
 
     void OnPreprocessModel()
     {
-        if (!assetPath.StartsWith(Root)) return;
+        if (!assetPath.StartsWith(Art)) return;
         var i = (ModelImporter)assetImporter;
-        bool bones = !assetPath.StartsWith(Root + "Env/");
+        bool bones = !assetPath.StartsWith(Art + "Env/");
         i.bakeAxisConversion = true;
         i.materialImportMode = ModelImporterMaterialImportMode.None;
         i.importAnimation = i.importBlendShapes = i.importCameras = i.importLights = false;

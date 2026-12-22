@@ -1,6 +1,5 @@
 using System;
 using UnityEngine;
-using UnityEngine.Rendering.Universal;
 using Wick.Core;
 
 /// The player's body: walking, running, jumping, climbing whatever has a top, and the eyes.
@@ -9,9 +8,12 @@ public class Warden : MonoBehaviour
 {
     const float Walk = 4.7f, Sprint = 7.4f, Leap = 5.6f, Gravity = 18f, Eye = 1.62f, MaxClimb = 10.5f;
 
+    [SerializeField] Camera eyes;
+    [SerializeField] Transform hands;
+
     public Run Run { get; set; }
-    public Camera Cam { get; private set; }
-    public Transform Hands { get; private set; }
+    public Camera Cam => eyes;
+    public Transform Hands => hands;
     public bool Active { get; set; }
     public bool God { get; set; }
     public float Stamina { get; private set; }
@@ -30,29 +32,7 @@ public class Warden : MonoBehaviour
     float yaw, pitch, fall, rest, step, shake, kick, climb, climbTime, dip, guard, air;
     Vector3 push, climbFrom, climbUp, climbTo;
 
-    public static Warden Make()
-    {
-        var g = new GameObject("Warden") { layer = 2 };
-        var w = g.AddComponent<Warden>();
-        w.body = g.GetComponent<CharacterController>();
-        w.body.height = 1.8f;
-        w.body.radius = 0.34f;
-        w.body.center = Vector3.up * 0.93f;
-        w.body.stepOffset = 0.45f;
-        w.body.slopeLimit = 52f;
-        w.Cam = new GameObject("Eyes") { tag = "MainCamera" }.AddComponent<Camera>();
-        w.Cam.transform.SetParent(g.transform, false);
-        w.Cam.transform.localPosition = Vector3.up * Eye;
-        w.Cam.gameObject.AddComponent<AudioListener>();
-        w.Cam.nearClipPlane = 0.03f;
-        w.Cam.farClipPlane = 140f;
-        w.Cam.clearFlags = CameraClearFlags.Skybox;
-        w.Cam.gameObject.AddComponent<UniversalAdditionalCameraData>().renderPostProcessing = true;
-        w.Hands = new GameObject("Hands").transform;
-        w.Hands.SetParent(w.Cam.transform, false);
-        w.Hands.localScale = Vector3.one * 0.4f;
-        return w;
-    }
+    void Awake() => body = GetComponent<CharacterController>();
 
     public void Put(Vector3 at, float facing)
     {
@@ -162,7 +142,7 @@ public class Warden : MonoBehaviour
 
         var p = transform.position;
         float r = new Vector2(p.x, p.z).magnitude;
-        if (r > Village.World - 1f) body.Move(new Vector3(p.x, 0f, p.z) * ((Village.World - 1f) / r - 1f));
+        if (r > Field.World - 1f) body.Move(new Vector3(p.x, 0f, p.z) * ((Field.World - 1f) / r - 1f));
         if (p.y < -20f) Put(Town.Stand(0f, -6f), 0f);
 
         Speed01 = moving && body.isGrounded ? Running ? 1f : 0.6f : 0f;
