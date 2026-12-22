@@ -48,6 +48,11 @@ Number keys or the wheel change weapon.
 
 ## Running it
 
-Open the project with Unity 6000.3.15f1, load `Assets/Wickwarden/Scenes/Village.unity` and press Play. `Wickwarden > Build Windows` makes a build.
+Open the project with Unity 6000.3.15f1, load `Assets/Wickwarden/Scenes/Game.unity` and press Play. Opening one of the five places and pressing Play works too. `Wickwarden > Build Windows` makes a build.
 
-The rules live in `Scripts/Core`, with no Unity types in them, and have their own tests in the Test Runner.
+- `Scenes`: one scene per place, plus `Game`, which stays loaded and brings the others in and out.
+- `Data`: one asset per weapon, Hollow, skill, relic, trap, warden and place. Damage, prices and the light of each place are changed there.
+- `Prefabs`: everything that stands, walks, flies or gets picked up.
+- `Scripts/Core`: the rules, with no Unity types in them. They and the scenes have tests in the Test Runner.
+
+After moving things around in a place, `Wickwarden > Bake Ground` redraws the paths and the shade under them.
