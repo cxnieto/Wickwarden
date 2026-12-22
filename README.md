@@ -8,11 +8,12 @@ Made in Unity 6, with models built and rigged in Blender. It renders at low reso
 
 ## What is in it
 
-- The village: six nights, seven kinds of Hollow and the Gloom King at the end. Beat him, climb the tower and raise the flag, or keep going for as long as you last.
-- The Old Wood, which opens once the village is safe: a woodcutters' camp with its own nights, Briars that come in packs, moths that fly over your walls, and the Antlered One.
+- Five places with six nights each: the village, an old wood, a mine, a graveyard on a hill and the cathedral where the first candle was lit. Each one has its own people, its own music and somebody in charge of it.
+- Fourteen kinds of Hollow. Some climb, some fly, some dig, some have to be put down twice.
+- Three other ways to play: an endless night, a Night of the Day that is the same for everybody, and the five bosses in a row.
 - Nine weapons with three upgrades each, bombs and four traps.
 - Forty skills to pick from as you level up, and 24 relics to find.
-- Five wardens with their own start, 27 achievements and a book that fills in as you meet things.
+- Five wardens with their own start, 40 achievements, 35 letters and a book that fills in as you meet things.
 - You can climb anything you can see the top of. So can they.
 - English and Spanish, keyboard and gamepad, and options for text contrast, field of view, shake and sprint.
 
@@ -26,6 +27,9 @@ Made in Unity 6, with models built and rigged in Blender. It renders at low reso
 | | |
 |---|---|
 | ![The Old Wood by day](Docs/old-wood.jpg) | ![The Antlered One](Docs/antlered-one.jpg) |
+| ![The Foreman and his shift](Docs/foreman.jpg) | ![The Sexton on the hill](Docs/sexton.jpg) |
+
+![The First Keeper in the cathedral](Docs/first-keeper.jpg)
 
 ## Controls
 
@@ -47,7 +51,3 @@ Number keys or the wheel change weapon.
 Open the project with Unity 6000.3.15f1, load `Assets/Wickwarden/Scenes/Village.unity` and press Play. `Wickwarden > Build Windows` makes a build.
 
 The rules live in `Scripts/Core`, with no Unity types in them, and have their own tests in the Test Runner.
-
-## Next
-
-Mines, cemetery and cathedral, with their own Hollow and bosses.
