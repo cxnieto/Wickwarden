@@ -2,6 +2,8 @@
 
 A first-person horde shooter about keeping one candle lit. By day you shop, set traps and plan. At night the Hollow come out of the woods, climb the walls and try to put the Great Candle out.
 
+[**Download for Windows**](https://github.com/cxnieto/Wickwarden/releases/latest): unzip it and open the game, there is nothing to install.
+
 ![A night in the village](Docs/night.jpg)
 
 Made in Unity 6, with models built and rigged in Blender. It renders at low resolution on purpose.

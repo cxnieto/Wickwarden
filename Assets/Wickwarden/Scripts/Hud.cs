@@ -9,7 +9,7 @@ public class Hud
     public readonly RectTransform Root;
     readonly Main main;
     readonly Text title, left, wax, health, level, gun, mag, reserve, bombs, prompt, banner, sub, candle, boss, hint, hintKey;
-    readonly Image healthFill, staminaFill, xpFill, candleFill, bossFill, bossBox, nightFill, cross, hit, hurt, gunIcon, face, pointer, hintBox, promptBox, candleIcon, reloadFill, reloadBox, low;
+    readonly Image healthFill, staminaFill, xpFill, candleFill, bossFill, bossBox, nightFill, cross, hit, hurt, gunIcon, face, pointer, hintBox, promptBox, candleIcon, reloadFill, reloadBox, low, bossPlate;
     readonly RectTransform slots;
     readonly List<Image> slotBox = new();
     readonly Text[] numbers = new Text[26];
@@ -73,6 +73,7 @@ public class Hud
 
         bossBox = Kit.Bar(Root, "fill_boss", Kit.TC, 0f, -172f, 900f, 30f).back;
         bossFill = bossBox.transform.GetChild(0).GetComponent<Image>();
+        bossPlate = Kit.Box(Root, "strip", Kit.TC, 0f, -122f, 420f, 48f);
         boss = Kit.Head(Root, "", 32, Kit.TC, 0f, -130f, Theme.Royal, TextAnchor.UpperCenter, 800f, true);
 
         promptBox = Kit.Box(Root, "strip", Kit.CC, 0f, -190f, 620f, 62f);
@@ -93,6 +94,7 @@ public class Hud
         reloadBox.gameObject.SetActive(false);
         bossBox.gameObject.SetActive(false);
         boss.gameObject.SetActive(false);
+        bossPlate.gameObject.SetActive(false);
         Root.gameObject.SetActive(false);
     }
 
@@ -265,7 +267,7 @@ public class Hud
         nightFill.rectTransform.sizeDelta = new Vector2(440f * main.NightPart, 5f);
         var king = main.Horde.King;
         bool show = king != null;
-        if (bossBox.gameObject.activeSelf != show) { bossBox.gameObject.SetActive(show); boss.gameObject.SetActive(show); if (show) boss.text = Loc.T(king.Foe.Name); }
+        if (bossBox.gameObject.activeSelf != show) { bossBox.gameObject.SetActive(show); boss.gameObject.SetActive(show); bossPlate.gameObject.SetActive(show); if (show) boss.text = Loc.T(king.Foe.Name); }
         if (show) Kit.Level(bossFill, king.Health / king.Max);
     }
 

@@ -751,6 +751,7 @@ public sealed class Hollow
         {
             flash = 1f;
             float weight = Foe.Boss ? 0.02f : Mathf.Clamp(0.9f / (Foe.Radius * Foe.Radius * 5f), 0.12f, 1.3f);
+            Rig.Jolt(knock, (Foe.Boss ? 5f : 22f) * Mathf.Clamp(amount / (Max * 0.25f), 0.35f, 1.2f));
             push = Vector3.ClampMagnitude(push + new Vector3(knock.x, 0f, knock.z) * weight, 12f);
             if (!Foe.Boss && act is (Act.Walk or Act.Strike) && amount > Max * 0.34f && Foe.Key != "brute") Go(Act.Stun);
         }

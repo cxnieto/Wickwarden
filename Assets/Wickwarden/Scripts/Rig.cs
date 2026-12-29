@@ -9,7 +9,9 @@ public sealed class Rig
 {
     static readonly int Flash = Shader.PropertyToID("_Flash"), MeltId = Shader.PropertyToID("_Melt"), Heat = Shader.PropertyToID("_Heat"), Cold = Shader.PropertyToID("_Cold"), Gold = Shader.PropertyToID("_Gold"), Glow = Shader.PropertyToID("_Glow");
 
-    struct Bone { public Transform t; public Quaternion rest; public Vector3 x, y, z; }
+    const float Fade = 0.13f;
+
+    sealed class Bone { public Transform t; public Quaternion rest, from; public Vector3 x, y, z; }
 
     public readonly CapsuleCollider Body;
     public readonly SphereCollider Head;
@@ -22,7 +24,8 @@ public sealed class Rig
     readonly MaterialPropertyBlock block = new();
     readonly string key;
     readonly float hunch, swing, seed;
-    float phase, size = 1f, shown = -1f, gold, heat, cold;
+    float phase, size = 1f, shown = -1f, gold, heat, cold, fade, joltX, joltZ, dip;
+    Pace was;
     readonly GameObject fire;
 
     public Rig(Foe foe, Transform parent)
@@ -48,7 +51,9 @@ public sealed class Rig
         size = elite ? 1.18f : 1f;
         gold = elite ? 1f : 0f;
         shown = -1f;
-        heat = cold = 0f;
+        heat = cold = fade = joltX = joltZ = dip = 0f;
+        was = Pace.Walk;
+        foreach (var b in bones.Values) b.t.localRotation = b.rest;
         root.SetActive(true);
         root.transform.localScale = Vector3.one * size;
         Body.enabled = Head.enabled = true;
@@ -57,7 +62,33 @@ public sealed class Rig
         Write(0f, 0f, false);
     }
 
-    public void Dead() { Body.enabled = Head.enabled = false; fire.SetActive(false); }
+    void Keep()
+    {
+        foreach (var b in bones.Values) b.from = b.t.localRotation;
+    }
+
+    /// A hit it can feel: the chest and the head are thrown the way the blow was going.
+    public void Jolt(Vector3 knock, float strength)
+    {
+        var dir = root.transform.InverseTransformDirection(knock);
+        dir.y = 0f;
+        if (dir.sqrMagnitude < 0.0001f) return;
+        dir.Normalize();
+        joltX = Mathf.Clamp(joltX + dir.z * strength, -34f, 34f);
+        joltZ = Mathf.Clamp(joltZ - dir.x * strength, -34f, 34f);
+    }
+
+    void Nudge(string bone, float x, float z)
+    {
+        if (bones.TryGetValue(bone, out var b)) b.t.localRotation = Quaternion.AngleAxis(x, b.x) * Quaternion.AngleAxis(z, b.z) * b.t.localRotation;
+    }
+
+    void Slump(string bone, float x, float z = 0f)
+    {
+        if (bones.TryGetValue(bone, out var b)) b.t.localRotation = Quaternion.AngleAxis(x, b.x) * Quaternion.AngleAxis(z, b.z) * b.from;
+    }
+
+    public void Dead() { Keep(); Body.enabled = Head.enabled = false; fire.SetActive(false); }
     public void Fall() => fire.SetActive(false);
 
     /// Under the ground nothing can touch it.
@@ -80,6 +111,21 @@ public sealed class Rig
 
     public void Melt(float t)
     {
+        // the knees go first, then the back, and the head hangs last
+        float knees = Mathf.SmoothStep(0f, 1f, t / 0.35f), back = Mathf.SmoothStep(0f, 1f, (t - 0.08f) / 0.4f), nod = Mathf.SmoothStep(0f, 1f, (t - 0.16f) / 0.4f);
+        Slump("legL1", -34f * knees);
+        Slump("legR1", -26f * knees);
+        Slump("legL2", 58f * knees);
+        Slump("legR2", 48f * knees);
+        Slump("spine", 20f * back + joltX * (1f - back), 7f * back + joltZ * (1f - back));
+        Slump("chest", 18f * back);
+        Slump("head", 34f * nod, 12f * nod);
+        Slump("armL1", 16f * back, 10f * back);
+        Slump("armR1", 16f * back, -10f * back);
+        // bent legs are shorter, so the body comes down with them
+        float low = 0.06f * Tall * size * knees;
+        root.transform.position += Vector3.down * (low - dip);
+        dip = low;
         block.SetFloat(MeltId, Mathf.Clamp01(t));
         block.SetFloat(Flash, 0f);
         block.SetFloat(Heat, 0f);
@@ -115,9 +161,25 @@ public sealed class Rig
     {
         if (!bones.TryGetValue(bone, out var b)) return;
         b.t.localRotation = Quaternion.AngleAxis(y, b.y) * Quaternion.AngleAxis(x, b.x) * Quaternion.AngleAxis(z, b.z) * b.rest;
+        if (fade > 0f) b.t.localRotation = Quaternion.Slerp(b.from, b.t.localRotation, 1f - fade / Fade);
     }
 
+    /// The pose for this moment, crossed with the last one when what it is doing changes, plus whatever just hit it.
     public void Pose(Vector3 at, float turn, Pace pace, float speed, float clock, float strike, int blow, float dt)
+    {
+        if (pace != was) { was = pace; fade = Fade; Keep(); }
+        fade = Mathf.Max(0f, fade - dt);
+        Move(at, turn, pace, speed, clock, strike, blow, dt);
+        float calm = Mathf.Exp(-dt * 11f);
+        joltX *= calm;
+        joltZ *= calm;
+        if (Mathf.Abs(joltX) + Mathf.Abs(joltZ) < 0.2f) return;
+        Nudge("spine", joltX * 0.4f, joltZ * 0.4f);
+        Nudge("chest", joltX * 0.5f, joltZ * 0.5f);
+        Nudge("head", joltX * 0.9f, joltZ * 0.9f);
+    }
+
+    void Move(Vector3 at, float turn, Pace pace, float speed, float clock, float strike, int blow, float dt)
     {
         phase += dt * (1.6f + speed * (key == "leaper" ? 2.4f : 2.1f)) / Mathf.Sqrt(Tall / 1.8f);
         float s = Mathf.Sin(phase), c = Mathf.Cos(phase), go = Mathf.Clamp01(speed / 1.2f), breath = Mathf.Sin(phase * 0.4f);
