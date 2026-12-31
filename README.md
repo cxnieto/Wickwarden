@@ -46,7 +46,7 @@ Made in Unity 6, with models built and rigged in Blender. It renders at low reso
 | Your warden | Tab | Select |
 | Pause | Esc | Start |
 
-Number keys or the wheel change weapon.
+Number keys or the wheel change weapon. Every key can be changed in Options.
 
 ## Running it
 

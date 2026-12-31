@@ -16,6 +16,9 @@ public class Hud
     readonly float[] numberLife = new float[26];
     readonly Vector3[] numberAt = new Vector3[26];
     readonly Dictionary<string, int> seen = new();
+    readonly Arc[] blows = new Arc[4];
+    readonly Vector3[] blowAt = new Vector3[4];
+    readonly float[] blowLife = new float[4];
     float bannerTime, hitTime, hurtShown, candlePulse;
     int nextNumber, arms = -1, slot = -1;
     string promptText;
@@ -65,6 +68,7 @@ public class Hud
         bombs = Kit.Number(Root, "", 32, Kit.BR, -520f, 46f, Theme.Paper, TextAnchor.LowerRight, 70f);
         Kit.Icon(Root, "bomb", Kit.BR, -556f, 34f, 62f);
 
+        for (int i = 0; i < blows.Length; i++) blows[i] = Arc.On(Root, Theme.Blood);
         cross = Kit.Icon(Root, "crosshair", Kit.CC, 0f, 0f, 46f, new Color(1f, 0.96f, 0.86f, 0.85f));
         hit = Kit.Icon(Root, "hit", Kit.CC, 0f, 0f, 54f, Color.clear);
         reloadBox = Kit.Box(Root, "trough", Kit.CC, 0f, -58f, 150f, 14f);
@@ -153,6 +157,33 @@ public class Hud
         hit.rectTransform.sizeDelta = Vector2.one * (dead ? 78f : strong ? 66f : 54f);
     }
 
+    /// Where the blow came from, drawn around the sight. Somebody who keeps hitting keeps the same mark.
+    public void Struck(Vector3 from)
+    {
+        int to = 0;
+        for (int i = 0; i < blows.Length; i++)
+        {
+            if (blowLife[i] > 0f && (blowAt[i] - from).sqrMagnitude < 4f) { to = i; break; }
+            if (blowLife[i] < blowLife[to]) to = i;
+        }
+        blowAt[to] = from;
+        blowLife[to] = 1.1f;
+    }
+
+    void Blows(float dt)
+    {
+        for (int i = 0; i < blows.Length; i++)
+        {
+            blowLife[i] = Mathf.MoveTowards(blowLife[i], 0f, dt);
+            blows[i].enabled = blowLife[i] > 0f;
+            if (blowLife[i] <= 0f) continue;
+            var d = main.Warden.transform.InverseTransformPoint(blowAt[i]);
+            blows[i].transform.localRotation = Quaternion.Euler(0f, 0f, -Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg);
+            blows[i].transform.localScale = Vector3.one * (1f + 0.25f * Mathf.Clamp01((blowLife[i] - 0.9f) * 5f));
+            blows[i].color = new Color(Theme.Blood.r, Theme.Blood.g, Theme.Blood.b, Mathf.Clamp01(blowLife[i] * 1.6f) * 0.95f);
+        }
+    }
+
     public void CandleHit() => candlePulse = 1f;
 
     public void Number(Vector3 at, float amount, bool head, bool crit)
@@ -174,6 +205,7 @@ public class Hud
         bannerTime = 0f;
         banner.text = sub.text = "";
         foreach (var n in numbers) n.enabled = false;
+        for (int i = 0; i < blows.Length; i++) { blowLife[i] = 0f; blows[i].enabled = false; }
     }
 
     void Slots()
@@ -218,7 +250,7 @@ public class Hud
         var w = main.Arms.Weapon;
         var arm = main.Arms.Arm;
         if (New("gun", main.Arms.Slot * 100 + arm.upgrades)) { gun.text = Loc.T(w.Name); gunIcon.sprite = Kit.Sprite("w_" + w.Key); }
-        if (New("mag", w.Melee ? -1 : arm.mag + main.Arms.Slot * 1000)) { mag.text = w.Melee ? "" : arm.mag.ToString(); mag.color = arm.mag == 0 && !w.Melee ? Theme.Blood : Theme.Paper; }
+        if (New("mag", w.Melee ? -1 : arm.mag + main.Arms.Slot * 1000)) { mag.text = w.Melee ? "" : arm.mag.ToString(); mag.color = w.Melee ? Theme.Paper : arm.mag == 0 ? Theme.Blood : arm.mag * 4 <= run.MagSize(w) ? Theme.Wax : Theme.Paper; }
         if (New("reserve", w.Melee ? -2 : w.Reserve < 0 ? -1 : arm.reserve + main.Arms.Slot * 1000)) reserve.text = w.Melee ? "" : w.Reserve < 0 ? "" : arm.reserve.ToString();
 
         bool reloading = main.Arms.Reloading;
@@ -239,6 +271,7 @@ public class Hud
         candlePulse = Mathf.MoveTowards(candlePulse, 0f, dt * 1.4f);
         candleIcon.color = Color.Lerp(Color.white, Theme.Blood, candlePulse);
         candle.color = Color.Lerp(cp < 0.3f ? Theme.Blood : Theme.Paper, Theme.Blood, candlePulse);
+        Blows(dt);
         Pointer();
         Night();
         Banner(dt);

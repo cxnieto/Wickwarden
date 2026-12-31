@@ -213,6 +213,16 @@ public static class Kit
         }
     }
 
+    /// Moves a long list until the control in it can be seen. The mouse has its wheel for that.
+    public static void Reveal(RectTransform r)
+    {
+        var s = r.GetComponentInParent<ScrollRect>();
+        if (!s) return;
+        float over = s.content.rect.height - s.viewport.rect.height, top = -s.content.InverseTransformPoint(r.TransformPoint(new Vector3(0f, r.rect.yMax))).y, low = top + r.rect.height, y = s.content.anchoredPosition.y;
+        if (over <= 0f) return;
+        s.content.anchoredPosition = new Vector2(0f, Mathf.Clamp(Mathf.Clamp(y, low + 12f - s.viewport.rect.height, top - 12f), 0f, over));
+    }
+
     public static void Focus(Component c)
     {
         if (c && EventSystem.current) EventSystem.current.SetSelectedGameObject(c.gameObject);
@@ -257,10 +267,13 @@ public class Press : MonoBehaviour, ISelectHandler, IDeselectHandler, IPointerEn
         act?.Invoke();
     }
 
-    public void OnSelect(BaseEventData e) => Light(true);
+    public void OnSelect(BaseEventData e) { Light(true); if (!hover) Kit.Reveal((RectTransform)transform); }
     public void OnDeselect(BaseEventData e) => Light(false);
-    public void OnPointerEnter(PointerEventData e) => Light(true);
-    public void OnPointerExit(PointerEventData e) { Light(false); down = false; }
+    bool hover;
+
+    // the mouse moves the same light the keys and the gamepad move, so there is never more than one
+    public void OnPointerEnter(PointerEventData e) { if (Controls.OnPad) return; hover = true; EventSystem.current.SetSelectedGameObject(gameObject); hover = false; }
+    public void OnPointerExit(PointerEventData e) => down = false;
     public void OnPointerDown(PointerEventData e) => down = true;
     public void OnPointerUp(PointerEventData e) => down = false;
     public void OnPointerClick(PointerEventData e) { if (e.button == PointerEventData.InputButton.Left) Fire(); }

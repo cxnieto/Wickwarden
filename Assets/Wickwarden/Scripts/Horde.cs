@@ -760,6 +760,21 @@ public sealed class Hollow
         return amount;
     }
 
+    /// Thrown back and out of whatever it was doing, off a wall or in the middle of a jump. The big ones only lose a step.
+    public bool Shove(Vector3 dir)
+    {
+        if (Dead || Hidden || act == Act.Down) return false;
+        flash = 0.6f;
+        bool big = Foe.Boss || Foe.Radius > 0.6f;
+        push = Vector3.ClampMagnitude(push + dir * (Foe.Boss ? 0.5f : big ? 3f : 8.5f), 12f);
+        Rig.Jolt(dir * 6f, big ? 8f : 24f);
+        if (big) return true;
+        Go(Act.Stun);
+        clock = -0.35f;
+        wait = Mathf.Max(wait, 0.4f);
+        return true;
+    }
+
     public void Kill(bool head, Cause cause)
     {
         if (Dead) return;

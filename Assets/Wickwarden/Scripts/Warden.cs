@@ -25,8 +25,8 @@ public class Warden : MonoBehaviour
     public bool High => !body.isGrounded || transform.position.y > Town.Ground(transform.position.x, transform.position.z) + 1.4f;
     public Vector3 Chest => transform.position + Vector3.up * 1.1f;
     public float Speed01 { get; private set; }
-    public Vector3 HitFrom { get; private set; }
     public Action Fell, Climbed;
+    public Action<Vector3> Struck;
 
     CharacterController body;
     float yaw, pitch, fall, rest, step, shake, kick, climb, climbTime, dip, guard, air;
@@ -84,7 +84,7 @@ public class Warden : MonoBehaviour
     {
         if (!Active || God || !steady && Time.time < guard) return;
         if (!steady) guard = Time.time + 0.35f;
-        HitFrom = from;
+        Struck?.Invoke(from);
         Hurt = steady ? Mathf.Max(Hurt, 0.55f) : 1f;
         if (!steady)
         {
@@ -130,7 +130,7 @@ public class Warden : MonoBehaviour
         var flat = (transform.right * move.x + transform.forward * move.y) * speed;
         if (body.isGrounded)
         {
-            if (air > 0.35f) { dip = Mathf.Min(0.35f, -fall * 0.022f); Sound.Play("land", Mathf.Clamp01(-fall * 0.05f)); }
+            if (air > 0.35f) { if (fall < -9f) Fx.Smoke(transform.position + Vector3.up * 0.1f, 5, Fx.Dust, 0.7f, 0.7f, 1.8f, 0.4f); dip = Mathf.Min(0.35f, -fall * 0.022f); Sound.Play("land", Mathf.Clamp01(-fall * 0.05f)); }
             air = 0f;
             fall = -2.5f;
         }

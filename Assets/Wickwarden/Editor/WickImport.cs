@@ -17,8 +17,10 @@ public class WickImport : AssetPostprocessor
         i.alphaSource = TextureImporterAlphaSource.FromInput;
         i.alphaIsTransparency = flat;
         i.mipmapEnabled = !ui;
-        i.filterMode = flat ? FilterMode.Bilinear : FilterMode.Point;
-        i.wrapMode = assetPath.Contains("/Tex/") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+        bool ground = assetPath.Contains("/Tex/");
+        i.filterMode = ground ? FilterMode.Trilinear : FilterMode.Bilinear;
+        if (!flat) i.anisoLevel = ground ? 8 : 4;
+        i.wrapMode = ground ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
         i.textureCompression = ui ? TextureImporterCompression.Uncompressed : TextureImporterCompression.CompressedHQ;
         if (!flat) return;
         i.spriteImportMode = SpriteImportMode.Single;

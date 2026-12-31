@@ -61,6 +61,7 @@ public class Main : MonoBehaviour
         Horde.Died = Killed;
         Warden.Fell = () => Lose(false);
         Warden.Climbed = () => Save.Book.climbs++;
+        Warden.Struck = from => Hud.Struck(from);
     }
 
     IEnumerator Start()
@@ -279,7 +280,7 @@ public class Main : MonoBehaviour
     }
 
     void OnApplicationFocus(bool on) { if (!on && Application.isPlaying && !Application.isEditor && Hud != null) Pause(); }
-    void OnApplicationQuit() => Save.Write();
+    void OnApplicationQuit() { Controls.Still(); Save.Write(); }
 
     public void Quit()
     {
@@ -303,7 +304,7 @@ public class Main : MonoBehaviour
 #endif
         if (Screens.Open) { if (Controls.Back && Screens.OnBack != null) Screens.OnBack(); return; }
         if (Phase is Phase.Title or Phase.Over) return;
-        if (Controls.Pause) { Pause(); return; }
+        if (Controls.Pause || Controls.Lost) { Pause(); return; }
         if (Controls.Sheet) { Freeze(); Screens.Sheet(null); return; }
 
         float dt = Mathf.Min(Time.deltaTime, 0.05f);
@@ -737,7 +738,8 @@ public class Main : MonoBehaviour
             case 2: Hud.Hint(Controls.Name("SPACE"), "Jump against a wall or a roof to climb it"); if (Warden.Climbing || Phase == Phase.Night) lesson++; break;
             case 3: Hud.Hint(Controls.Name("E"), "Ring the bell under the small roof when you are ready"); if (Phase == Phase.Night) { lesson++; coachAt = Time.time; } break;
             case 4: Hud.Hint(Controls.Name("CLICK"), "Aim for the wick on their heads. It does double damage"); if (Log.kills >= 5 || Time.time > coachAt + 25f) { lesson++; coachAt = Time.time; } break;
-            case 5: Hud.Hint(Controls.Name("G"), "Throw a bomb when they come together. Do not let them reach the candle"); if (Time.time > coachAt + 16f) lesson++; break;
+            case 5: Hud.Hint(Controls.Name("V"), "Push them back when they get too close"); if (Arms.Shoves > 0 || Time.time > coachAt + 16f) { lesson++; coachAt = Time.time; } break;
+            case 6: Hud.Hint(Controls.Name("G"), "Throw a bomb when they come together. Do not let them reach the candle"); if (Time.time > coachAt + 16f) lesson++; break;
             default: Hud.Hint(null, null); Options.Taught = true; break;
         }
     }

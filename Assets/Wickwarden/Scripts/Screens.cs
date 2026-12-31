@@ -10,7 +10,9 @@ public class Screens
     readonly RectTransform root, toasts;
     readonly Main main;
     readonly List<(RectTransform box, float until)> shown = new();
-    RectTransform page;
+    RectTransform page, sheet;
+    string named;
+    readonly List<int> kept = new();
     Component first;
 
     public bool Open => page;
@@ -27,6 +29,7 @@ public class Screens
 
     void Tick()
     {
+        Listen();
         for (int i = shown.Count - 1; i >= 0; i--)
         {
             if (Time.unscaledTime < shown[i].until) continue;
@@ -65,9 +68,15 @@ public class Screens
 
     RectTransform Page(string title, float w, float h, Action back, float shade = 0.72f)
     {
+        // the same page written again stays where it was, with the light on the same control
+        bool same = page && sheet && named == title;
+        kept.Clear();
+        var lit = same && UnityEngine.EventSystems.EventSystem.current ? UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject : null;
+        if (lit && lit.transform.IsChildOf(sheet)) for (var t = lit.transform; t != sheet; t = t.parent) kept.Insert(0, t.GetSiblingIndex());
         Fresh(shade, back);
-        var p = Kit.Box(page, "panel", Kit.CC, 0f, 0f, w, h, true).rectTransform;
-        p.gameObject.AddComponent<Enter>();
+        var p = sheet = Kit.Box(page, "panel", Kit.CC, 0f, 0f, w, h, true).rectTransform;
+        named = title;
+        if (!same) p.gameObject.AddComponent<Enter>();
         Kit.Head(p, title, 58, Kit.TC, 0f, -30f, Theme.Paper, TextAnchor.UpperCenter, w - 300f);
         Kit.Box(p, "rule", Kit.TC, 0f, -96f, Mathf.Min(620f, w - 160f), 40f).color = Theme.Wax;
         if (back != null) Kit.Button(p, "btn", Kit.TR, -28f, -28f, 72f, 68f, back, null, 0, "i_cross");
@@ -77,6 +86,13 @@ public class Screens
     void Done(Component focus = null)
     {
         if (focus) first = focus;
+        if (kept.Count > 0 && sheet)
+        {
+            Transform t = sheet;
+            foreach (int i in kept) t = t && i < t.childCount ? t.GetChild(i) : null;
+            kept.Clear();
+            if (t && t.TryGetComponent(out Press p)) { Kit.Focus(p); return; }
+        }
         if (first) Kit.Focus(first);
     }
 
@@ -726,6 +742,7 @@ public class Screens
             y -= 84f;
         }
         string On(bool v) => v ? "On" : "Off";
+        Kit.Button(p, "btn", Kit.TL, 40f, -28f, 260f, 66f, () => KeysPage(back), "Keys", 30);
         Bar("Music", Options.Music, v => Options.Music = v);
         Bar("Effects", Options.Sfx, v => Options.Sfx = v);
         Bar("Look speed", Options.Look, v => Options.Look = v);
@@ -745,6 +762,39 @@ public class Screens
         Pick("Stronger text", () => On(Options.Contrast), () => { Options.Contrast = !Options.Contrast; main.Retell(); Settings(back); });
         Pick("Show the first steps", () => On(!Options.Taught), () => { Options.Taught = !Options.Taught; main.Relearn(); });
         Done();
+    }
+
+    static readonly string[] acts = { "Forward", "Backward", "Left", "Right", "Jump and climb", "Run", "Use", "Reload", "Throw a bomb", "Push back", "What you carry" };
+    Act? asking;
+    Action asked;
+    int waited;
+    float keyAt = -1f;
+
+    void KeysPage(Action back)
+    {
+        var p = Page("Keys", 1560f, 860f, () => { asking = null; Settings(back); });
+        for (int i = 0; i < acts.Length; i++)
+        {
+            var act = (Act)i;
+            float x = 70f + i / 6 * 760f, y = -160f - i % 6 * 88f;
+            Kit.Label(p, acts[i], 29, Kit.TL, x, y - 12f, Theme.Paper, TextAnchor.UpperLeft, 360f);
+            First(Kit.Button(p, "btn", Kit.TL, x + 380f, y + 6f, 290f, 70f, () => { if (Time.unscaledTime < keyAt + 0.2f) return; asking = act; asked = () => KeysPage(back); waited = 0; KeysPage(back); }, asking == act ? "Press a key" : Controls.Name(act), 28));
+        }
+        Kit.Label(p, "The arrows, the mouse and a gamepad always work as well.", 25, Kit.BL, 70f, 70f, Theme.Mute, TextAnchor.LowerLeft, 900f);
+        Kit.Button(p, "btn", Kit.BR, -70f, 48f, 380f, 78f, () => { asking = null; Controls.Usual(); KeysPage(back); }, "As they were", 30);
+        Done();
+    }
+
+    void Listen()
+    {
+        // the press that chose the row is still going on in the first frames
+        if (asking == null || ++waited < 3) return;
+        var k = Controls.Pressed();
+        if (k == UnityEngine.InputSystem.Key.None) return;
+        Controls.Set(asking.Value, k);
+        keyAt = Time.unscaledTime; // Space and Enter also press the row
+        asking = null;
+        asked();
     }
 
     public void Credits(Action back)

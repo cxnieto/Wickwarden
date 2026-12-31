@@ -12,11 +12,12 @@ public class Arms : MonoBehaviour
     public bool Shown { get; set; } = true;
     public bool OnlyMelee { get; set; } = true;
     public float Bloom { get; private set; }
+    public int Shoves { get; private set; }
 
     readonly Dictionary<string, (Transform t, Transform part)> models = new();
     readonly List<Hollow> hit = new();
     readonly RaycastHit[] hits = new RaycastHit[32];
-    float cool, reload, reloadTime = 1f, swing = 1f, draw = 1f, recoil, back, bombWait, dryWait, partKick, flame;
+    float cool, reload, reloadTime = 1f, swing = 1f, draw = 1f, recoil, back, bombWait, dryWait, partKick, flame, hold, shove = 1f, shoveWait;
     int side = 1;
     bool landed = true;
     Vector2 sway;
@@ -64,6 +65,8 @@ public class Arms : MonoBehaviour
         bombWait -= dt;
         dryWait -= dt;
         flame -= dt;
+        hold -= dt;
+        shoveWait -= dt;
         Bloom = Mathf.MoveTowards(Bloom, 0f, dt * 4f);
         var w = Weapon;
         if (armed && !Warden.Climbing)
@@ -75,6 +78,8 @@ public class Arms : MonoBehaviour
             Warden.Zoom = Mathf.MoveTowards(Warden.Zoom, Controls.Zoom && !w.Melee && reload <= 0f ? 1f : 0f, dt * 7f);
             if (Controls.Reload) Reload();
             if (Controls.Bomb) Bomb();
+            if (Controls.Shove) Shove();
+            Controls.Grip = Controls.OnPad && !w.Melee && Physics.SphereCast(Warden.Cam.transform.position, 0.45f, Warden.Cam.transform.forward, out var under, Mathf.Min(w.Range, 40f), Env.HitMask) && Main.Horde.Part(under.collider, out _, out _) ? 0.5f : 1f;
             if ((w.Auto || w.Melee ? Controls.Fire : Controls.FireDown) && cool <= 0f && draw > 0.6f) Pull(w);
         }
         else Warden.Zoom = Mathf.MoveTowards(Warden.Zoom, 0f, dt * 7f);
@@ -226,6 +231,7 @@ public class Arms : MonoBehaviour
         var cam = Warden.Cam.transform;
         float range = w.Range * Run.Sheet.Scale(Stat.Reach);
         Main.Horde.Cone(cam.position, cam.forward, range, Arm.key == "censer" ? 150f : Arm.key == "hammer" ? 110f : 74f, hit);
+        if (hit.Count > 0) { hold = Arm.key == "hammer" ? 0.09f : 0.055f; Controls.Rumble(0.5f, 0.1f); }
         bool near = Near, high = Warden.High;
         hit.Sort((a, b) => (a.Middle - cam.position).sqrMagnitude.CompareTo((b.Middle - cam.position).sqrMagnitude));
         int most = Arm.key == "snuffer" ? 3 : 14;
@@ -265,6 +271,32 @@ public class Arms : MonoBehaviour
         Main.Shots.Bomb(cam.position + cam.forward * 0.5f, cam.forward);
     }
 
+    /// Room to breathe: everyone in front of you goes back a few steps, whatever you are holding.
+    void Shove()
+    {
+        if (shoveWait > 0f) return;
+        if (!Warden.Spend(16f)) { Sound.Play("no", 0.3f); return; }
+        shoveWait = 0.75f;
+        cool = Mathf.Max(cool, 0.32f);
+        shove = 0f;
+        Shoves++;
+        var cam = Warden.Cam.transform;
+        var ahead = Warden.transform.forward;
+        Main.Horde.Cone(cam.position, ahead, 2.7f, 120f, hit);
+        bool any = false;
+        foreach (var h in hit)
+        {
+            if (!h.Shove((ahead + (h.Middle - cam.position).normalized * 0.6f).normalized)) continue;
+            any = true;
+            Fx.Chunks(h.Middle, ahead, 2, Fx.Wax, 3f, 0.07f, 0.5f);
+        }
+        Sound.Play("swing", 0.7f, 0.65f);
+        if (!any) return;
+        Sound.Play("land", 0.9f, 1.2f);
+        Warden.Kick(-0.8f, 0.25f);
+        Controls.Rumble(0.6f, 0.12f);
+    }
+
     void Animate(float dt, Weapon w)
     {
         var hands = Warden.Hands;
@@ -272,7 +304,9 @@ public class Arms : MonoBehaviour
         if (hands.gameObject.activeSelf != show) hands.gameObject.SetActive(show);
         if (!show) return;
         draw = Mathf.MoveTowards(draw, 1f, dt * 4f);
-        swing = Mathf.MoveTowards(swing, 1f, dt * Run.Rate(w) * 1.15f);
+        // a blow that lands stops in what it hits for a moment
+        swing = Mathf.MoveTowards(swing, 1f, dt * Run.Rate(w) * (hold > 0f ? 0.1f : 1.15f));
+        shove = Mathf.MoveTowards(shove, 1f, dt * 3.2f);
         recoil = Mathf.Lerp(recoil, 0f, 1f - Mathf.Exp(-(w.Auto ? 22f : 11f) * dt));
         back = Mathf.Lerp(back, recoil, 1f - Mathf.Exp(-40f * dt));
         partKick = Mathf.Lerp(partKick, 0f, 1f - Mathf.Exp(-12f * dt));
@@ -302,6 +336,12 @@ public class Arms : MonoBehaviour
                 turn *= heavy ? Quaternion.Euler(-62f * wind + 66f * cut, -12f * cut, 0f) : Quaternion.Euler(-24f * wind + 28f * cut, (46f * wind - 74f * cut) * side, -26f * cut * side);
                 at += heavy ? new Vector3(-0.12f * cut, 0.16f * wind - 0.06f * cut, 0.18f * cut) : new Vector3((0.16f * wind - 0.30f * cut) * side, 0.05f * wind, 0.16f * cut);
             }
+        }
+        if (shove < 1f)
+        {
+            float k = Mathf.Sin(Mathf.Pow(shove, 0.55f) * Mathf.PI);
+            at += new Vector3(-0.14f, 0.05f, 0.24f) * k;
+            turn *= Quaternion.Euler(-10f * k, -48f * k, 16f * k);
         }
         var m = Model(Arm.key);
         m.t.localPosition = at;
